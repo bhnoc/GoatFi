@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 📖 How-to guide
+  - name: How-to guide
     url: https://github.com/klipperx/GoatFi/blob/main/docs/GUIDE.md
-    about: Setup, walk mode, CSV mode, keys, troubleshooting.
+    about: Most setup questions are answered here.

@@ -1,49 +1,53 @@
-# Contributing to GoatFi 🐐
+# Contributing to GoatFi
 
-Thanks for stopping by! GoatFi started as a one-conference tool. It gets better every time someone points it at
-a new venue, a new vendor's APs, or a new distro. Issues, pull requests, venue war stories and goat art are all
-welcome.
+GoatFi was written for one conference on one kind of hardware (mostly Arista APs, Ubuntu 24.04, a couple of
+Intel and MediaTek cards). It'll get better as more people run it at other venues. If something breaks, or it
+doesn't know your gear, please open an issue. If you can fix it, even better.
 
-## Good first contributions
+## Where help is most useful
 
-- **Vendor fingerprints.** Does GoatFi show your APs as "Unknown", or miss their hostnames? Capture a scan
-  (`sudo iw dev wlan0 scan -u > my_vendor.txt`), remove anything private, add it under `tests/fixtures/`, and
-  teach `goatfi/backend/identify.py` to recognize it.
-- **More quips.** `goatfi/tui/quips.py`. Keep them friendly.
-- **Distro support.** Fedora, Arch, Raspberry Pi OS: package names for `goatfi.sh`, DHCP client quirks,
-  iwd/systemd-networkd handover.
-- **New test steps.** IPv6, a TCP port check, throughput, roaming. Add a `StepId`, implement it in the runner
-  and both backends, and add tests.
-- **Goat art.** `goatfi/tui/goat.py`. More frames, more feelings. Then refresh the README screenshots with `.venv/bin/python scripts/screenshot.py shots 200 0.5` and copy the best frames into `docs/img/`.
+Vendor detection. If your APs show up as "Unknown", or without their names, grab a scan with
+`sudo iw dev wlan0 scan -u > scan.txt`. Strip out networks that aren't yours and open an issue with it. To fix it
+yourself, put the sample in `tests/fixtures/` and teach `goatfi/backend/identify.py` to recognize it.
 
-## Dev setup
+Other distros. `goatfi.sh` assumes apt. Package names for Fedora, Arch or Raspberry Pi OS would help, and so would
+reports on how the iwd or systemd-networkd handover behaves. I've only really tested NetworkManager.
 
-No radio or root needed. Everything below runs on macOS or Linux:
+New checks: IPv6, a TCP port check, throughput, something for roaming. A new check needs a `StepId`, an
+implementation in the runner and in both backends, and tests.
+
+The goat. Quips live in `goatfi/tui/quips.py` and the animation in `goatfi/tui/goat.py`. If you change how it
+looks, regenerate the README screenshots with `.venv/bin/python scripts/screenshot.py shots 200 0.5` and copy the
+best frames into `docs/img/`.
+
+## Setting up
+
+You don't need a Wi-Fi card or root to work on GoatFi. This works on macOS and Linux:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
-.venv/bin/pytest -q                 # the whole suite runs offline, no root
-.venv/bin/goatfi --mock             # fake venue with planted failures
-GOATFI_MOCK_FAST=1 .venv/bin/goatfi --mock --headless -c goatfi.example.yaml   # quick end-to-end table
+.venv/bin/pytest -q            # runs offline, no root (takes a few minutes)
+.venv/bin/goatfi --mock        # the pretend venue
+GOATFI_MOCK_FAST=1 .venv/bin/goatfi --mock --headless -c goatfi.example.yaml
 ```
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it fits together. In short: `scanparse` →
-`identify` → `select` choose the targets. `runner` walks each target through the steps using a `Backend`
-(`linux` for real, `mock` for practice). The Textual app in `goatfi/tui/` draws it all.
+Roughly how it works: `scanparse`, `identify` and `select` turn an `iw` scan into a list of targets. `runner`
+takes each target through the checks using a backend (`linux` for real hardware, `mock` for the fake venue). The
+Textual app in `goatfi/tui/` draws everything. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has more detail.
 
-## Ground rules
+## A few rules
 
-- **Tests first for bug fixes.** Write a test that fails, then fix it. Tests never need root or network.
-- **Keep the Linux backend honest.** Use native tools, not NetworkManager, while testing. Never touch an interface
-  GoatFi didn't take over, and always clean up: processes, routes, rules, and NetworkManager management state.
-- **Never log or export PSKs.**
-- **Keep it friendly.** Be kind in issues and reviews. The goat is watching.
+- If you're fixing a bug, add a test that fails without your fix.
+- Tests can't need root or network access.
+- On real hardware, GoatFi should only ever touch the interface it took over, and it has to put back everything
+  it changed (processes, routes, rules, NetworkManager state) when it exits.
+- PSKs don't get logged or exported.
 
 ## Pull requests
 
-1. Fork, branch, make your change, run `pytest -q`.
-2. Describe what you changed and how you tested it. If you ran it on real hardware, say what hardware.
-3. Small PRs get merged faster.
+Fork it, branch, make the change, and run `pytest -q`. In the PR, say what you changed and how you tested it. If
+you tried it on real hardware, mention the card and the APs. Small PRs are easier to review and get merged
+faster.
 
-By contributing, you agree your work is released under the project's [MIT License](LICENSE).
+Contributions are released under the [MIT License](LICENSE), same as the rest of the project.

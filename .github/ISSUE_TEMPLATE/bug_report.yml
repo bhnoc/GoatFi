@@ -1,11 +1,11 @@
-name: 🐛 Bug report
-description: Something went wrong (a crash, a wrong verdict, a mess left behind).
+name: Bug report
+description: A crash, a wrong verdict, or something left behind after GoatFi exits.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report! 🐐 **Please don't paste PSKs, passwords or anything private.** Replace them with `<redacted>`.
+        Please leave out PSKs, passwords and anything else private. Swapping them for `<redacted>` is fine.
   - type: textarea
     id: what
     attributes:

@@ -1,39 +1,36 @@
-# GoatFi how-to guide
+# Using GoatFi
 
-## Contents
+1. [What you need](#what-you-need)
+2. [Installing](#installing)
+3. [The fake venue](#the-fake-venue)
+4. [A real run](#a-real-run)
+5. [Walk mode](#walk-mode)
+6. [CSV mode](#csv-mode)
+7. [Vendor and OUI filters](#vendor-and-oui-filters)
+8. [Keys](#keys)
+9. [Results](#results)
+10. [Config file](#config-file)
+11. [Command-line options](#command-line-options)
+12. [Headless mode](#headless-mode)
+13. [When things go wrong](#when-things-go-wrong)
 
-1. [What you need](#1-what-you-need)
-2. [Install](#2-install)
-3. [Try it with the fake venue first](#3-try-it-with-the-fake-venue-first)
-4. [Your first real run](#4-your-first-real-run)
-5. [Walk mode: testing while you move](#5-walk-mode-testing-while-you-move)
-6. [CSV mode: many SSIDs, nearest AP each](#6-csv-mode-many-ssids-nearest-ap-each)
-7. [Filtering by vendor or OUI](#7-filtering-by-vendor-or-oui)
-8. [Keys](#8-keys)
-9. [Reading the results](#9-reading-the-results)
-10. [Config file](#10-config-file)
-11. [Command-line options](#11-command-line-options)
-12. [Headless mode (over SSH)](#12-headless-mode-over-ssh)
-13. [Troubleshooting](#13-troubleshooting)
+## What you need
 
----
+A Linux laptop. I've run it on Ubuntu 24.04; other distros should be fine as long as they have the tools below.
 
-## 1. What you need
+If the venue runs WPA3, your Wi-Fi card has to support SAE. Intel AX2xx and MediaTek MT7921 cards both work. A
+USB Wi-Fi adapter is worth bringing: let GoatFi have it and keep your built-in card for your own connection.
 
-- **A Linux laptop.** Tested on Ubuntu 24.04. Any distro with the tools below should work.
-- **A Wi-Fi card that supports WPA3 (SAE)** if your venue uses WPA3. Intel AX2xx and MediaTek MT7921 work well.
-  A spare **USB Wi-Fi adapter** is handy: GoatFi uses it while the built-in card keeps you online.
-- **Root** (via sudo), because GoatFi drives the card directly.
-- **These tools:** `iw`, `wpa_supplicant`, `ip`, a DHCP client (`dhclient`, `dhcpcd` or `udhcpc`), `arping`
-  (iputils), `ping`, `dig`, `curl`. `goatfi.sh` installs them on Ubuntu or Debian.
-- **Python 3.10+.**
+You'll need sudo, plus `iw`, `wpa_supplicant`, `ip`, a DHCP client (`dhclient`, `dhcpcd` or `udhcpc`), iputils
+`arping`, `ping`, `dig`, `curl` and Python 3.10 or newer. On Ubuntu and Debian, `goatfi.sh` installs all of it
+for you.
 
-Install everything **before** you get to the venue. GoatFi works offline (the vendor database is built in), but
-installing needs internet.
+Install before you get to the venue. GoatFi runs fine offline once it's set up (the vendor list ships with it),
+but installing needs internet.
 
-## 2. Install
+## Installing
 
-### Ubuntu / Debian (recommended)
+On Ubuntu or Debian:
 
 ```bash
 git clone https://github.com/klipperx/GoatFi.git
@@ -41,13 +38,10 @@ cd GoatFi
 bash goatfi.sh --mock
 ```
 
-The first run installs the system packages (it asks for your sudo password) and creates a Python virtual
-environment in `.venv`. Later runs start straight away. Run `goatfi.sh` as your normal user; it calls sudo
-itself when it needs to.
+The first run installs packages (you'll get a sudo prompt) and sets up a Python venv in `.venv`. After that it
+starts straight away. Run `goatfi.sh` as yourself, not with sudo; it calls sudo when it needs to.
 
-### Other distros / manual
-
-Install the tools from section 1 with your package manager, then:
+On anything else, install the tools above with your package manager and then:
 
 ```bash
 python3 -m venv .venv
@@ -55,61 +49,67 @@ python3 -m venv .venv
 sudo .venv/bin/goatfi
 ```
 
-## 3. Try it with the fake venue first
+## The fake venue
 
 ```bash
-bash goatfi.sh --mock          # or: .venv/bin/goatfi --mock   (works on macOS too, no root)
+bash goatfi.sh --mock          # or .venv/bin/goatfi --mock, which also works on macOS without root
 ```
 
-Mock mode builds a pretend conference center of 16 APs from Cisco, Aruba, Ubiquiti, Ruckus, Meraki and Mist.
-Some APs have planted problems: a wrong PSK, a DHCP timeout, no internet, broken venue DNS, a gateway that ignores
-ping, and a captive portal. Use it to learn the keys and see what each failure looks like before doing it for real.
+This makes up a conference center with 16 APs from Cisco, Aruba, Ubiquiti, Ruckus, Meraki and Mist. Some of
+them are broken on purpose: a wrong PSK, a DHCP timeout, no internet, broken venue DNS, a gateway that ignores
+ping, a captive portal. It's a good way to learn the keys and see what each kind of failure looks like.
 
-## 4. Your first real run
+## A real run
 
 ```bash
 bash goatfi.sh
 ```
 
-1. **Pick your Wi-Fi card.** GoatFi lists every wireless interface with its chipset, USB or built-in, bands, WPA3
-   support, and what it's connected to. It warns you if that card is currently your internet connection. Press
-   `enter`, then confirm. GoatFi shows exactly what it will change, e.g. "release wlan1 from NetworkManager", and
-   undoes it all when you quit.
-2. **Pick the SSID.** GoatFi scans and lists the networks it hears, with how many APs broadcast each one, their
-   bands, signal and security. `r` rescans. Enterprise (802.1X) networks are greyed out, because a PSK can't test
-   them.
-3. **Pick vendors / OUIs** (optional). Everything starts selected. A counter shows how many radios will be tested.
-4. **Type the PSK.** It's hidden as you type; `ctrl+t` shows it. Add a location label like "Hall B" if you like.
-5. **Start.** You can also save these choices to `goatfi.yaml`. The PSK is only saved if you tick that box too.
+The first screen lists your wireless cards with their chipset, whether they're USB or built in, the bands they
+support, whether they can do WPA3, and what they're connected to right now. If a card is your current internet
+connection, GoatFi tells you. Pick one and press `enter`. GoatFi then shows what it's about to change (for example
+"release wlan1 from NetworkManager") and asks you to confirm. All of that gets undone when you quit.
 
-`Tab` / `Shift+Tab` move between fields on every screen.
+Next it scans and lists the networks it can hear. Each one shows how many APs broadcast it, plus the bands,
+signal and security. `r` rescans. Enterprise (802.1X) networks are greyed out, since a PSK can't test them.
 
-## 5. Walk mode: testing while you move
+After that you can narrow things down by vendor or OUI. Everything is selected to start with, and a counter shows
+how many radios that adds up to.
 
-Press **`a`** (or Start in the wizard) to begin a walk session:
+Then type the PSK. It's hidden while you type, and `ctrl+t` shows it. You can also set a location label like
+"Hall B".
 
-- GoatFi tests the queued APs, strongest signal first.
-- Every few APs (`rescan_every`, default 3), and whenever the queue runs dry, it rescans. **New APs that match your
-  filters join the queue.**
-- Tested APs **stay in the list** with their verdict, the time tested and the location. They're never re-tested
-  by accident.
-- With nothing left to test, it rescans every ~12 s and shows "walking… rescan in Ns". Keep walking and new APs
-  get picked up.
-- Press **`l`** to change the location label as you move ("Hall A" → "Lobby"). Each result records the label that
-  was set when it was tested.
-- Press **`x`** to stop the walk at any time. **`q`** quits.
+Finally, start. You can save your choices to `goatfi.yaml` if you want to skip this next time. The PSK only goes
+in that file if you tick the box for it.
 
-The Targets table reads top to bottom: tested APs in the order they finished, then the one being tested now,
-then the queue.
+`Tab` and `Shift+Tab` move between fields everywhere.
 
-Need to redo something? **`t`** retests the highlighted AP; **`T`** retests every BAD one.
+## Walk mode
 
-Want just one pass with no rescans? Tick APs with `space` and press **`r`**.
+Press `a` (or Start at the end of setup) to start walking.
 
-## 6. CSV mode: many SSIDs, nearest AP each
+GoatFi tests the queue in order, strongest signal first. Every few APs (3 by default, set with `rescan_every`),
+and whenever the queue empties, it rescans and adds any new matching APs to the queue. APs it has already tested
+stay in the list with their verdict, the time and the location, and they don't get retested unless you ask.
 
-Sometimes you don't need every AP. You just want to know whether each network works from where you're standing.
-Write a two-column CSV:
+When there's nothing left in the queue, it rescans about every 12 seconds and shows "walking… rescan in Ns".
+Keep moving and it'll pick up whatever comes into range.
+
+Press `l` to change the location label as you go, say from "Hall A" to "Lobby". Each result keeps whatever
+label was set when it was tested.
+
+`x` stops the walk and `q` quits.
+
+The Targets table reads top to bottom: finished APs in the order they finished, then the one being tested, then
+the queue.
+
+`t` retests the highlighted AP and `T` retests everything marked BAD. For one pass with no rescanning, tick APs
+with `space` and press `r`.
+
+## CSV mode
+
+Sometimes you don't care about every AP. You just want to know whether each network works from where you're
+standing. Make a CSV with an SSID and a PSK on each line:
 
 ```csv
 ssid,psk
@@ -118,79 +118,80 @@ ConfCenter-Staff,another-secret
 ConfCenter-Guest,
 ```
 
-- The header row is optional. A blank PSK means an open network. Lines starting with `#` are ignored.
-- Extra columns, such as a notes column or trailing commas from a spreadsheet export, are ignored.
-- If a PSK contains a comma, put it in double quotes: `MyNet,"pa,ss,word"`. Spaces around unquoted values are
-  trimmed; spaces inside quotes are kept.
-
-Run it:
+You don't need the header. Leave the PSK empty for an open network. Lines starting with `#` are skipped, and so
+are extra columns, so a spreadsheet export with a notes column is fine. If a PSK has a comma in it, wrap it in
+double quotes: `MyNet,"pa,ss,word"`. Spaces around unquoted values are trimmed; spaces inside quotes are kept.
 
 ```bash
-bash goatfi.sh creds.csv          # same as: --csv creds.csv
+bash goatfi.sh creds.csv          # same as --csv creds.csv
 ```
 
-Or press `c` (Load CSV…) on the wizard's SSID screen.
+You can also load a CSV from the SSID screen in setup with `c`.
 
-For each SSID, GoatFi tests **only the nearest (strongest) AP**. SSIDs in your file that aren't on the air show as
-**not visible**. SSIDs that are on the air but filtered out, e.g. too weak, show as **filtered**. Press **`o`** on
-a row to try the next-nearest AP for that SSID, or pass `--try-others N` to do that automatically for up to N more
-APs per SSID. Walk mode works here too: as you move, SSIDs that come into range are picked up.
+GoatFi tests only the closest (strongest) AP for each SSID. An SSID from your file that isn't on the air shows
+as "not visible". One that's on the air but filtered out, for example because it's too weak, shows as "filtered".
+Press `o` on a row to try the next closest AP for that SSID. `--try-others N` does that automatically for up to N
+extra APs per SSID. Walk mode works here as well, so SSIDs get picked up as you come into range of them.
 
-## 7. Filtering by vendor or OUI
+## Vendor and OUI filters
 
-- In the wizard: untick vendors or individual OUIs.
-- In the app: the **Vendors** tab (`v`).
-- From the command line: `--vendor aruba,cisco` or `--oui 00:0b:86` (both repeatable).
-- In the config: `vendors: ["Aruba"]` or `ouis: ["00:0b:86"]`.
+You can filter in a few places:
 
-Vendors come from the AP's MAC address (the IEEE OUI registry, built in) and from vendor tags in the beacon. APs
-that GoatFi can't identify show as "Unknown" and can still be picked by OUI.
+- the setup screens, by unticking vendors or OUIs
+- the Vendors tab (`v`) in the main screen
+- the command line: `--vendor aruba,cisco` or `--oui 00:0b:86` (either can be repeated)
+- the config file: `vendors: ["Aruba"]` or `ouis: ["00:0b:86"]`
 
-## 8. Keys
+The vendor comes from the AP's MAC (via the IEEE OUI list bundled with GoatFi) and from vendor tags in its
+beacons. APs GoatFi can't place show as "Unknown", and you can still pick them by OUI.
 
-| Key | Does |
+## Keys
+
+| Key | What it does |
 |-----|------|
 | `s` | Scan |
 | `a` | Start walk mode |
-| `r` | Single pass over the ticked APs |
-| `space` | Tick / untick the highlighted AP |
+| `r` | One pass over the ticked APs |
+| `space` | Tick or untick the highlighted AP |
 | `t` / `T` | Retest the highlighted AP / every BAD AP |
-| `o` | CSV mode: try the next-nearest AP for this SSID |
+| `o` | CSV mode: try the next closest AP for this SSID |
 | `k` | Skip the AP being tested |
 | `x` | Stop the walk |
-| `l` | Set the location label |
+| `l` | Change the location label |
 | `v` | Vendors tab |
 | `e` | Show where results are being saved |
 | `q`, `ctrl+c`, `ctrl+q` | Quit (asks first if a test is running) |
 | `Tab` / `Shift+Tab` | Move between fields |
 
-Wizard: `r` rescan, `c` load CSV, `space` toggle, `a` / `n` all / none, `ctrl+t` show or hide the PSK,
-`escape` back.
+In setup: `r` rescans, `c` loads a CSV, `space` toggles, `a` and `n` select all or none, `ctrl+t` shows or hides
+the PSK, and `escape` goes back.
 
-## 9. Reading the results
+## Results
 
 | Verdict | Meaning |
 |---------|---------|
-| **GOOD** | Every step passed |
-| **GOOD\*** | Works, but something is off, e.g. "Ping GW: 0/2 replies" (the gateway ignores ping) |
-| **BAD** | A step failed; the reason names it, e.g. `Assoc/PSK: WRONG_KEY (reason 15)`, `DHCP: timeout`, `HTTP 200: redirect → http://portal…` |
-| **SKIPPED** | Not tested (802.1X, no PSK for that SSID, or you skipped it) |
+| GOOD | Every check passed |
+| GOOD\* | It works, but something's off. Usually "Ping GW: 0/2 replies", meaning the gateway ignores ping. |
+| BAD | A check failed, and the reason says which, e.g. `Assoc/PSK: WRONG_KEY (reason 15)`, `DHCP: timeout`, `HTTP 200: redirect → http://portal…` |
+| SKIPPED | Not tested: 802.1X, no PSK for that SSID, or you skipped it |
 
-Common reasons:
+Reasons you'll see a lot:
 
-- `WRONG_KEY`: the PSK is wrong for this AP (WPA2 or WPA3).
-- `ASSOC_REJECT(17)`: the AP is full. GoatFi retries this once before marking the AP BAD.
-- `TIMEOUT` / `NOT_FOUND`: the AP went quiet or out of range.
-- `DHCP: timeout`: associated fine but got no IP address.
-- `DNS (DHCP): …` failing while `DNS 1.1.1.1` passes means only the venue's DNS server is broken.
+- `WRONG_KEY`: wrong PSK for this AP (WPA2 or WPA3).
+- `ASSOC_REJECT(17)`: the AP is full. GoatFi tries once more before calling it BAD.
+- `TIMEOUT` or `NOT_FOUND`: the AP went quiet, or you walked out of range.
+- `DHCP: timeout`: it associated but never got an address.
+- `DNS (DHCP)` failing while `DNS 1.1.1.1` passes: the venue's own DNS server is the problem.
 
-**Files.** Every result is written immediately to `goatfi-results/goatfi-<date>-<time>.csv` and `.jsonl`. The files
-include per-step status, timing and detail, plus IP, gateway, DNS servers, vendor, AP name, band, channel and
-signal. PSKs are never written. When you run under sudo, the files are owned by you, not root.
+Each result is written as soon as it's done, to `goatfi-results/goatfi-<date>-<time>.csv` and a matching
+`.jsonl`. They include every check's status, timing and details, plus the IP, gateway, DNS servers, vendor, AP
+name, band, channel and signal. PSKs are never written. If you ran under sudo, the files belong to your user,
+not root.
 
-## 10. Config file
+## Config file
 
-Copy `goatfi.example.yaml` to `goatfi.yaml` and edit it. Every key is commented. The most useful ones:
+Copy `goatfi.example.yaml` to `goatfi.yaml` and edit it. Every setting has a comment. The ones you'll probably
+change:
 
 ```yaml
 iface: wlan1
@@ -207,9 +208,9 @@ http_url: http://www.google.com/
 dhcp_client: auto             # auto | dhcpcd | dhclient | udhcpc
 ```
 
-With no networks in the config, GoatFi starts the setup wizard.
+If the config has no networks in it, GoatFi starts the setup screens.
 
-## 11. Command-line options
+## Command-line options
 
 ```
 goatfi [-c CONFIG] [--mock] [--iface IFACE] [--vendor V] [--oui OUI]
@@ -218,54 +219,55 @@ goatfi [-c CONFIG] [--mock] [--iface IFACE] [--vendor V] [--oui OUI]
        [--force-iface] [--seed N]
 ```
 
-| Option | Does |
+| Option | What it does |
 |--------|------|
-| `-c FILE` | Use a YAML config |
-| `--mock` | Fake venue: no radio, no root, any OS |
-| `--iface IF` | Use this Wi-Fi interface and skip the picker |
-| `--vendor`, `--oui` | Filter targets (repeatable or comma list) |
+| `-c FILE` | Use this YAML config |
+| `--mock` | The fake venue. No radio or root, runs on any OS. |
+| `--iface IF` | Use this Wi-Fi interface and skip the card picker |
+| `--vendor`, `--oui` | Only test these (repeat the flag or use a comma list) |
 | `--location` | Starting location label |
-| `--wizard` | Run the setup wizard even if the config has networks |
-| `--all` | Scan and start testing immediately |
-| `--headless` | No TUI; print a table and exit (see below) |
-| `--csv FILE` | `ssid,psk` file; implies `--mode nearest` |
-| `--mode` | `survey` (every AP) or `nearest` (strongest AP per SSID) |
-| `--rescan-every N` | Walk mode rescan interval in APs |
-| `--try-others N` | Nearest mode: also test up to N more APs per SSID |
-| `--force-iface` | Use the interface even if your SSH session runs over it |
-| `--seed N` | Mock venue random seed |
+| `--wizard` | Show the setup screens even if the config has networks |
+| `--all` | Scan and start testing straight away |
+| `--headless` | No TUI: print a table and exit (see below) |
+| `--csv FILE` | `ssid,psk` file. Implies `--mode nearest`. |
+| `--mode` | `survey` tests every AP, `nearest` only the strongest per SSID |
+| `--rescan-every N` | Walk mode: rescan after every N APs |
+| `--try-others N` | Nearest mode: test up to N more APs per SSID |
+| `--force-iface` | Take the interface even if your SSH session runs over it |
+| `--seed N` | Random seed for the fake venue |
 
-## 12. Headless mode (over SSH)
+## Headless mode
 
 ```bash
 sudo .venv/bin/goatfi -c goatfi.yaml --iface wlan1 --headless
 sudo .venv/bin/goatfi --csv creds.csv --iface wlan1 --headless
 ```
 
-This scans, runs one pass, prints a results table and exits. The exit code is 0 if nothing is BAD, 1 if any AP is
-BAD, and 2 for a setup or config error. That makes it easy to script or schedule. Headless mode needs networks
-from `-c` or `--csv`; without them, it asks interactively if there's a terminal.
+This does one scan and one pass, prints a table and exits. The exit code is 0 if nothing came back BAD, 1 if
+something did, and 2 if setup or the config was wrong, so you can script it or run it from cron. It needs
+networks from `-c` or `--csv`. Without them it'll ask, but only if there's a terminal.
 
-## 13. Troubleshooting
+## When things go wrong
 
-**"NetworkManager is managing wlan1" / the card won't let go.** GoatFi releases the card itself once you confirm.
-If something else still holds it, run `sudo nmcli dev set wlan1 managed no`. GoatFi hands it back on quit; to do
-that manually, run `sudo nmcli dev set wlan1 managed yes`.
+"NetworkManager is managing wlan1", or the card won't let go: GoatFi releases the card itself after you confirm.
+If something still has hold of it, run `sudo nmcli dev set wlan1 managed no`. GoatFi gives it back when you quit;
+to do that by hand, run `sudo nmcli dev set wlan1 managed yes`.
 
-**"X is not a wireless interface".** You pointed `--iface` at a wired card. GoatFi never touches wired interfaces.
+"X is not a wireless interface": you passed a wired card to `--iface`. GoatFi won't touch wired interfaces.
 
-**"X carries your SSH session".** GoatFi won't take the card you're connected through, because that would cut you
-off. SSH in over another interface, or pass `--force-iface` if you really mean it.
+"X carries your SSH session": GoatFi won't take the card you're logged in over, since that would cut you off.
+SSH in some other way, or use `--force-iface` if you really mean it.
 
-**DHCP fails on Ubuntu with permission errors.** Ubuntu confines `dhclient` with AppArmor. GoatFi uses only the
-paths that profile allows, so this should just work. If you've customized the profile, check
-`journalctl -k | grep DENIED`.
+DHCP fails on Ubuntu with permission errors: Ubuntu restricts `dhclient` with AppArmor. GoatFi sticks to the paths
+the stock profile allows, so this shouldn't happen. If you've changed the profile, `journalctl -k | grep DENIED`
+will show what it blocked.
 
-**WPA3 networks fail with every PSK.** Check the card supports SAE: `iw phy | grep -i sae`. The interface picker
-shows "WPA3 yes/no" per card.
+WPA3 fails no matter which PSK you use: your card might not do SAE. Check with `iw phy | grep -i sae`, or look at
+the WPA3 column in the card picker.
 
-**Everything is slow to scan.** Some drivers report "busy" while connected elsewhere. A dedicated USB adapter for
-GoatFi helps a lot.
+Scans are really slow: some drivers say they're busy while connected to something else. A separate USB adapter
+just for GoatFi fixes this.
 
-**Something left behind after a crash?** GoatFi cleans up on exit, Ctrl-C, kill and SSH hangup. If the machine lost
-power mid-test, run `sudo nmcli dev set <iface> managed yes` and `sudo ip rule del priority 4242`.
+Something was left behind after a crash: GoatFi cleans up when it exits normally, on Ctrl-C, when it's killed,
+and when the SSH session drops. If the machine lost power mid-test, run `sudo nmcli dev set <iface> managed yes`
+and `sudo ip rule del priority 4242`.

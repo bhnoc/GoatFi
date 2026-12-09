@@ -1,4 +1,4 @@
-name: 📡 AP not recognized
+name: AP not recognized
 description: GoatFi shows your APs as "Unknown", the wrong vendor, or without their names.
 labels: [vendor-fingerprint]
 body:

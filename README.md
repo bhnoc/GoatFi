@@ -1,98 +1,105 @@
 # 🐐 GoatFi
 
-**Walk a venue with a Linux laptop and find out, AP by AP, whether the Wi-Fi actually works.**
+GoatFi checks whether the Wi-Fi at a venue actually works, one access point at a time.
 
-GoatFi is a terminal app (TUI) for people who run Wi-Fi at conferences, offices, hotels and events. You give it
-an SSID and password. It finds every access point broadcasting that network and connects to each one in turn,
-locked to that exact radio. Then it checks the whole path from "the password works" to "a web page loads".
-Every AP gets a clear **GOOD**, **GOOD\*** (works, with a warning) or **BAD**, plus the reason. Results go to a
-table and to CSV/JSON files as you walk.
+I built it for a conference. The venue had a few hundred APs all broadcasting the same SSID, and "the Wi-Fi works"
+really meant "the AP near me works." I wanted to walk the halls with a Linux laptop and get a straight answer for
+every AP: does it take the password, hand out an address, and get you to the internet?
 
-A goat does the thinking. It taps its head, sends Wi-Fi arcs up to the AP on the ceiling, and munches the signal
-when the AP passes ("Yummy Wifi!"). When an AP fails it yells "BAAAAAaaaad", and the AP drops into a dumpster.
+So you give GoatFi an SSID and a PSK. It scans, finds every AP broadcasting that network, and connects to each one
+directly (pinned to that BSSID, no roaming). Then it runs the same checks every time. Each AP ends up GOOD, GOOD\*
+(works, but something looked off) or BAD, and BAD always comes with a reason. Results are saved to CSV and JSON as
+you go.
+
+There's also a goat. It taps its head while it thinks and beams Wi-Fi at the AP on the ceiling. When an AP
+passes it says something like "Yummy Wifi!" When one fails it yells "BAAAAAaaaad" and the AP falls into a dumpster.
 
 ![GoatFi testing an AP: the goat beams Wi-Fi at the ceiling AP while the steps light up and the walk queue fills the right side](docs/img/goatfi-testing.svg)
 
-<p align="center"><img src="docs/img/goatfi-dumpster.svg" width="70%" alt="A wrong password: the goat yells BAAAAAaaaad, the AP slams into the dumpster and the row turns red"><br><em>Wrong password? BAAAAAaaaad. Into the dumpster it goes.</em></p>
+<p align="center"><img src="docs/img/goatfi-dumpster.svg" width="70%" alt="A wrong password: the goat yells BAAAAAaaaad, the AP slams into the dumpster and the row turns red"><br><em>Wrong password. Into the dumpster.</em></p>
 
-<sub>Screenshots are from <code>--mock</code> mode; regenerate them with <code>scripts/screenshot.py</code>.</sub>
+<sub>Both screenshots are from <code>--mock</code> mode. <code>scripts/screenshot.py</code> regenerates them.</sub>
 
-## What it checks on every AP
+## The checks
 
-| # | Step | Question it answers |
-|---|------|---------------------|
-| 1 | Visible | Is the AP still on the air? |
-| 2 | Assoc/PSK | Does it accept the SSID and password? (WPA2, WPA3-SAE and transition mode) |
-| 3 | DHCP | Do we get an IP address, gateway and DNS? |
-| 4 | ARP GW | Can we reach the gateway at layer 2? |
-| 5 | Ping GW | Does the gateway answer ping? (failure is only a warning; many gateways drop ICMP) |
-| 6 | Ping 8.8.8.8 | Is there a path to the internet? |
-| 7 | DNS (DHCP) | Does the venue's own DNS server resolve names? |
-| 8 | DNS 1.1.1.1 | Does public DNS work? |
-| 9 | HTTP 200 | Does `http://www.google.com/` return 200 OK, rather than a captive-portal redirect? |
-| 10 | Portal | Optional captive-portal probe (warning only) |
+For each AP, in order:
 
-If every step passes, the AP is **GOOD**. Any hard failure makes it **BAD**, and the reason names the step, e.g.
-`Assoc/PSK: WRONG_KEY` or `DHCP: timeout`.
+1. Is it still visible in the scan?
+2. Does it accept the SSID and PSK? (WPA2, WPA3-SAE and transition mode all work)
+3. DHCP: do we get an address, a gateway and DNS servers?
+4. ARP to the gateway
+5. Ping the gateway. A failure here is only a warning, because plenty of gateways drop ICMP.
+6. Ping 8.8.8.8
+7. A DNS lookup using the DNS server DHCP handed out
+8. A DNS lookup against 1.1.1.1
+9. An HTTP GET of `http://www.google.com/` that has to come back 200, so a captive portal redirect counts as a fail
+10. An optional captive portal probe (warning only)
 
-## Highlights
+When something fails, the verdict says where, e.g. `Assoc/PSK: WRONG_KEY` or `DHCP: timeout`.
 
-- **Tests every AP individually.** Each test is locked to one radio (BSSID) with roaming off, so you test that AP
-  and not just whichever one is loudest. One radio per physical AP per band.
-- **Knows the hardware.** It names the AP vendor from its MAC (built-in offline IEEE database) and from vendor tags
-  in the beacon. It reads AP hostnames when Cisco, Aruba and Aerohive broadcast them, so you see `HALL-B-AP07`
-  instead of a MAC address.
-- **Walk mode.** Press `a` and start walking. GoatFi tests what's queued, rescans every few APs, and adds newly
-  heard APs. Results you already have stay put.
-- **CSV mode.** Hand it a two-column `ssid,psk` file. It tests the nearest AP for each network, and you can press
-  `o` to try the next one.
-- **Vendor and OUI filters.** Test only the Aruba gear, only one OUI, or everything.
-- **Native Linux tools only.** It drives `iw`, `wpa_supplicant`, `dhclient`/`dhcpcd`/`udhcpc`, `ip`, `arping`,
-  `ping`, `dig` and `curl` directly. No NetworkManager during a test: GoatFi borrows the card and hands it back
-  when you quit.
-- **Mock mode.** `--mock` runs a fake venue with planted failures, on any OS. Use it to try GoatFi out or to
-  develop.
+## Other things it does
 
-## Quick start
+GoatFi tests one BSSID per physical AP per band, so 300 APs doesn't turn into 1,800 tests. It figures out each AP's
+vendor from the MAC (there's an offline copy of the IEEE OUI list in the repo) and from vendor tags in the beacon.
+Cisco, Aruba and Aerohive APs often broadcast their hostname, and when they do you'll see `HALL-B-AP07` instead of
+a MAC address.
 
-On Ubuntu or Debian (installs on the first run, needs internet once):
+Walk mode (`a`) is what I use most. It works through the queue and rescans every few APs. Anything new it hears
+gets added to the queue, and APs it has already tested keep their results.
+
+If you only care about a handful of SSIDs, give it a CSV of `ssid,psk` pairs. It tests the closest AP for each
+one, and `o` moves on to the next closest.
+
+You can limit testing to certain vendors or OUIs.
+
+It uses the normal Linux tools directly: `iw`, `wpa_supplicant`, a DHCP client, `ip`, `arping`, `ping`, `dig`,
+`curl`. NetworkManager lets go of the card while you test and gets it back when you quit.
+
+`--mock` runs a pretend venue with some broken APs planted in it. It runs anywhere, macOS included, without root.
+
+## Trying it
+
+On Ubuntu or Debian (the first run installs dependencies, so you need internet once):
 
 ```bash
 git clone https://github.com/klipperx/GoatFi.git
 cd GoatFi
-bash goatfi.sh --mock     # try the fake venue first (no root, no radio)
-bash goatfi.sh            # the real thing (asks for sudo): pick your Wi-Fi card, the SSID, type the PSK, go
+bash goatfi.sh --mock     # the pretend venue, no root or radio needed
+bash goatfi.sh            # the real one; asks for sudo, then which Wi-Fi card, SSID and PSK
 ```
 
-On any OS with Python 3.10+, mock only:
+Anywhere else with Python 3.10+ (mock mode only):
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e .
 .venv/bin/goatfi --mock
 ```
 
-👉 **The full walkthrough is in [docs/GUIDE.md](docs/GUIDE.md)**: the setup wizard, walk mode, CSV mode, keys,
-config file, results and troubleshooting.
+[docs/GUIDE.md](docs/GUIDE.md) has the rest: the setup wizard, walk mode, CSV mode, keys, the config file,
+where results go, and what to do when something won't cooperate.
 
-## Safety notes
+## Before you point it at a network
 
-- GoatFi runs as root because it drives the Wi-Fi card directly. It only touches the Wi-Fi interface you pick.
-  It refuses wired interfaces, and it refuses the Wi-Fi interface your SSH session uses unless you pass
-  `--force-iface`.
-- On quit (including Ctrl-C, a kill, or a dropped SSH session) it stops its own `wpa_supplicant` and DHCP client,
-  removes its routing rules and hands the card back to NetworkManager.
-- PSKs are never written to result files. Configs saved by the wizard only include the PSK if you tick that box,
-  and the file is created as 0600.
-- Only test networks you're authorized to test.
+GoatFi needs root to drive the Wi-Fi card. It only touches the interface you choose, and it won't take a wired
+interface at all. It also won't take the Wi-Fi interface your SSH session is running over, unless you pass
+`--force-iface`.
 
-## Contributing
+When it exits it kills its own `wpa_supplicant` and DHCP client, removes the routes and rules it added, and gives
+the card back to NetworkManager. That includes Ctrl-C, being killed, and losing the SSH session.
 
-GoatFi is MIT-licensed, and contributions are very welcome: new vendor fingerprints, new test steps, other
-distros, better goat art, more quips. See [CONTRIBUTING.md](CONTRIBUTING.md) and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Please send pull requests, open issues, and share what you find at
-your venue.
+PSKs never go into the results files. The setup wizard only saves a PSK to `goatfi.yaml` if you ask it to, and it
+writes that file as mode 0600.
+
+Only test networks you have permission to test.
+
+## Helping out
+
+Pull requests are welcome, and so are bug reports and stories about how your venue's Wi-Fi did. Some places to
+start: vendors GoatFi doesn't recognize yet, other distros, new checks, and goat improvements.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) shows
+how the pieces fit together.
 
 ## License
 
-[MIT](LICENSE). The bundled vendor list (`goatfi/data/oui.csv`) comes from the public IEEE MA-L registry;
-refresh it with `scripts/update_oui.py`.
+MIT, see [LICENSE](LICENSE). Use it, fork it, ship it at your own events. The vendor list in
+`goatfi/data/oui.csv` comes from the public IEEE MA-L registry; `scripts/update_oui.py` refreshes it.

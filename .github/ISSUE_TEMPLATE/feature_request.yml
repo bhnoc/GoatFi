@@ -1,19 +1,19 @@
-name: ✨ Feature idea
-description: A new test step, mode, vendor, distro, or goat behaviour.
+name: Feature idea
+description: Something GoatFi should do that it doesn't yet.
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
       label: What are you trying to do?
-      description: The situation at your venue / in your workflow that GoatFi doesn't handle yet.
+      description: What were you doing when you wished GoatFi did this?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
       label: What would help?
-      description: How you picture it working. Rough is fine.
+      description: However you picture it working. Rough is fine.
     validations:
       required: true
   - type: textarea
@@ -25,4 +25,4 @@ body:
     attributes:
       label: Want to build it?
       options:
-        - label: I'd like to work on this (see CONTRIBUTING.md)
+        - label: I might work on this myself (see CONTRIBUTING.md)
