@@ -14,7 +14,7 @@ welcome.
   iwd/systemd-networkd handover.
 - **New test steps.** IPv6, a TCP port check, throughput, roaming. Add a `StepId`, implement it in the runner
   and both backends, and add tests.
-- **Goat art.** `goatfi/tui/goat.py`. More frames, more feelings.
+- **Goat art.** `goatfi/tui/goat.py`. More frames, more feelings. Then refresh the README screenshots with `.venv/bin/python scripts/screenshot.py shots 200 0.5` and copy the best frames into `docs/img/`.
 
 ## Dev setup
 

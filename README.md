@@ -11,17 +11,11 @@ table and to CSV/JSON files as you walk.
 A goat does the thinking. It taps its head, sends Wi-Fi arcs up to the AP on the ceiling, and munches the signal
 when the AP passes ("Yummy Wifi!"). When an AP fails it yells "BAAAAAaaaad", and the AP drops into a dumpster.
 
-```
- ╭──────────────────────────╮                      ╭────┸────╮
- │ HALL-A-AP01? · Assoc/PSK │                    · │  ● ○ ○  │
- │ Signals go Brrrrrrrr!    │              )))·    ╰─────────╯
- ╰──────────────┬───────────╯           ·       HALL-A-AP01
-                 o✧              ((•))     Cisco · 5G ch36 80MHz
-           ~   (\   /)   ~  ·  ·
-             ▀▄ \\_//    · )
-          ∿ /  ( ◕  ◕ )
-     ______/  _/  \__/
-```
+![GoatFi testing an AP: the goat beams Wi-Fi at the ceiling AP while the steps light up and the walk queue fills the right side](docs/img/goatfi-testing.svg)
+
+<p align="center"><img src="docs/img/goatfi-dumpster.svg" width="70%" alt="A wrong password: the goat yells BAAAAAaaaad, the AP slams into the dumpster and the row turns red"><br><em>Wrong password? BAAAAAaaaad. Into the dumpster it goes.</em></p>
+
+<sub>Screenshots are from <code>--mock</code> mode; regenerate them with <code>scripts/screenshot.py</code>.</sub>
 
 ## What it checks on every AP
 

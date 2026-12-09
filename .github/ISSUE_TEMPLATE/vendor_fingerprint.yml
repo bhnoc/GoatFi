@@ -1,0 +1,29 @@
+name: 📡 AP not recognized
+description: GoatFi shows your APs as "Unknown", the wrong vendor, or without their names.
+labels: [vendor-fingerprint]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GoatFi identifies APs from the MAC OUI and from vendor tags in beacons. A scan sample helps us teach it about your gear.
+        Capture one with `sudo iw dev wlan0 scan -u > scan.txt`, then **remove entries for networks you don't own** before attaching it.
+  - type: input
+    id: model
+    attributes:
+      label: AP vendor and model
+      placeholder: Extreme AP410C, firmware 10.x
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: What GoatFi shows vs. what it should show
+      placeholder: "Vendor: Unknown, AP name: (blank). Should be Extreme, AP name LOBBY-01."
+    validations:
+      required: true
+  - type: textarea
+    id: scan
+    attributes:
+      label: Scan sample (one BSS block is enough)
+      description: Output of `iw dev <iface> scan -u` for one of these APs. You can also attach a file.
+      render: text

@@ -1,0 +1,56 @@
+name: 🐛 Bug report
+description: Something went wrong (a crash, a wrong verdict, a mess left behind).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! 🐐 **Please don't paste PSKs, passwords or anything private.** Replace them with `<redacted>`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. bash goatfi.sh --iface wlan1
+        2. Pick SSID "ConfCenter", press a
+        3. ...
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Real hardware, "--mock", Headless, Not sure]
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distro and kernel
+      placeholder: Ubuntu 24.04, kernel 6.8 (output of `lsb_release -ds; uname -r`)
+  - type: input
+    id: card
+    attributes:
+      label: Wi-Fi card / driver
+      placeholder: Intel AX210 (iwlwifi), USB Alfa AWUS036ACM (mt76x2u), ... (`lspci -k` / `lsusb`)
+  - type: input
+    id: ap
+    attributes:
+      label: AP vendor/model and security, if relevant
+      placeholder: Aruba AP-515, WPA3-SAE transition
+  - type: input
+    id: version
+    attributes:
+      label: GoatFi version (commit)
+      placeholder: output of `git rev-parse --short HEAD`
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output / Log tab
+      description: Paste the traceback or the relevant lines from the Log tab. Redact SSIDs/PSKs if needed.
+      render: text
