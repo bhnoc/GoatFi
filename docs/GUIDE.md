@@ -33,7 +33,7 @@ but installing needs internet.
 On Ubuntu or Debian:
 
 ```bash
-git clone https://github.com/klipperx/GoatFi.git
+git clone https://github.com/bhnoc/GoatFi.git
 cd GoatFi
 bash goatfi.sh --mock
 ```

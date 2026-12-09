@@ -62,7 +62,7 @@ It uses the normal Linux tools directly: `iw`, `wpa_supplicant`, a DHCP client, 
 On Ubuntu or Debian (the first run installs dependencies, so you need internet once):
 
 ```bash
-git clone https://github.com/klipperx/GoatFi.git
+git clone https://github.com/bhnoc/GoatFi.git
 cd GoatFi
 bash goatfi.sh --mock     # the pretend venue, no root or radio needed
 bash goatfi.sh            # the real one; asks for sudo, then which Wi-Fi card, SSID and PSK
