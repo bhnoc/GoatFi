@@ -1,0 +1,38 @@
+# GoatFi config. Run: sudo goatfi -c goatfi.yaml   (or: goatfi --mock -c goatfi.example.yaml)
+iface: wlan0
+networks:                      # one SSID across many APs is the common case; list more to test several
+  - ssid: "ConfCenter"
+    psk: "correct-horse-battery"
+  # - ssid: "ConfCenter-Staff"
+  #   psk: "another-secret"
+# creds_csv: examples/creds.example.csv   # ssid,psk CSV; replaces `networks` (path relative to this file)
+mode: survey                   # survey: every AP (one per AP/band) | nearest: strongest AP per SSID
+rescan_every: 3                # walk mode: rescan after this many targets (0 = never)
+vendors: []                    # [] = all. e.g. ["Aruba", "Cisco"]
+bands: ["2.4", "5", "6"]
+min_signal_dbm: -75
+one_per_ap_band: true
+gateway_ping_fail_is_warn: true
+internet_ping_target: 8.8.8.8
+dns_server: 1.1.1.1
+dns_name: google.com
+test_dhcp_dns: true            # resolve dns_name via the DHCP-provided DNS (runs before the 1.1.1.1 test)
+dhcp_dns_fail_is_warn: false   # true: venue-DNS failure is only a warning
+test_http: true                # GET http_url, PASS only on 200 (a redirect = FAIL)
+http_url: http://www.google.com/
+ping_count: 2                  # pings per ping step: 0 replies = FAIL, some lost = warning
+ping_interval_s: 0.5
+ping_wait_s: 1.0               # wait per reply; a dead target costs ~1.5 s
+test_portal: true              # captive-portal probe (warning only)
+retries: 1                     # extra attempts for assoc/DHCP/DNS (pings/ARP only retry on tool errors)
+randomize_mac: false
+location: ""                   # can also be changed live in the TUI
+output_dir: ./goatfi-results
+dhcp_client: auto              # auto | dhcpcd | dhclient | udhcpc
+timeouts:
+  assoc_s: 15
+  dhcp_s: 15
+  arp_s: 2
+  ping_s: 3                    # hard cap per ping step
+  dns_s: 4
+  portal_s: 6                  # also used for the HTTP step

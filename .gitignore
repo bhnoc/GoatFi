@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+goatfi-results/
+*.egg-info/
+.pytest_cache/
+qa/
+goatfi.yaml
+goatfi.yaml.bak
+*.creds.csv
+.DS_Store

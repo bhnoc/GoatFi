@@ -1,0 +1,5 @@
+ssid,psk
+# one row per SSID; header optional; blank psk = open network; extra columns are ignored; quote a psk that contains a comma; lines starting with # are ignored
+ConfCenter,correct-horse-battery
+ConfCenter-Staff,another-secret
+ConfCenter-Guest,

@@ -1,0 +1,481 @@
+/* GoatFi — dark, punchy */
+Screen {
+    background: #0d1117;
+    color: #e6edf3;
+    layout: vertical;
+}
+
+#topbar {
+    height: 1;
+    background: #161b22;
+    padding: 0 1;
+}
+
+#main {
+    height: 1fr;
+}
+
+#left {
+    width: 3fr;
+    min-width: 60;
+}
+
+#right {
+    width: 4fr;
+}
+
+#goat, #pipeline, #card, #tabs, #bottom {
+    border: round #30363d;
+    border-title-color: #ffd54f;
+    border-title-style: bold;
+    background: #0d1117;
+}
+
+#goat {
+    height: 1fr;
+    min-height: 16;
+    max-height: 26;
+    border: round #ffd54f 60%;
+}
+
+#pipeline {
+    height: auto;
+    min-height: 4;
+    max-height: 7;
+    padding: 0 1;
+    border: round #40c4ff 50%;
+}
+
+#card {
+    height: 1fr;
+    min-height: 8;
+    padding: 0 1;
+    border: round #b388ff 50%;
+}
+
+#tabs {
+    height: 1fr;
+    border: round #69f0ae 50%;
+}
+
+TabbedContent ContentSwitcher {
+    height: 1fr;
+}
+
+TabPane {
+    padding: 0;
+    height: 1fr;
+}
+
+DataTable {
+    height: 1fr;
+    background: #0d1117;
+}
+
+DataTable > .datatable--header {
+    background: #161b22;
+    color: #ffd54f;
+    text-style: bold;
+}
+
+DataTable > .datatable--cursor {
+    background: #1f6feb 40%;
+}
+
+#vendor-buttons {
+    height: 3;
+    padding: 0 1;
+}
+
+#vendor-buttons Button {
+    min-width: 8;
+    margin-right: 1;
+}
+
+#vendor-summary {
+    padding: 1 1;
+    color: #9e9e9e;
+}
+
+#vendors {
+    height: 1fr;
+    background: #0d1117;
+}
+
+#log {
+    height: 1fr;
+    background: #0a0d12;
+    padding: 0 1;
+}
+
+#bottom {
+    height: 6;
+    padding: 0 1;
+    border: round #ff80ab 50%;
+}
+
+#progress-box {
+    width: 1fr;
+    min-width: 30;
+}
+
+#progress-label {
+    color: #9e9e9e;
+    width: 1fr;
+}
+
+#progress {
+    width: 1fr;
+}
+
+#progress Bar {
+    width: 1fr;
+}
+
+#progress Bar > .bar--bar {
+    color: #00e676;
+    background: #21262d;
+}
+
+#progress Bar > .bar--complete {
+    color: #69f0ae;
+}
+
+.tile {
+    width: 11;
+    height: 4;
+    content-align: center middle;
+    text-align: center;
+    margin: 0 1 0 0;
+    border: round #30363d;
+}
+
+#tile-good { color: #00e676; border: round #00e676; background: #00e676 8%; }
+#tile-warn { color: #ffd600; border: round #ffd600; background: #ffd600 8%; }
+#tile-bad  { color: #ff1744; border: round #ff1744; background: #ff1744 8%; }
+#tile-skip { color: #9e9e9e; border: round #616161; background: #616161 8%; }
+
+#spark-box {
+    width: 1fr;
+    min-width: 20;
+}
+
+#spark-label {
+    color: #9e9e9e;
+}
+
+#spark {
+    height: 2;
+    width: 1fr;
+}
+
+#spark > .sparkline--max-color {
+    color: #00e676;
+}
+
+#spark > .sparkline--min-color {
+    color: #ff5252;
+}
+
+Footer {
+    background: #161b22;
+}
+
+/* modals */
+PreflightScreen, LocationScreen, ConfirmScreen {
+    align: center middle;
+    background: #000000 60%;
+}
+
+.modal-box {
+    width: 80%;
+    max-width: 100;
+    height: auto;
+    max-height: 80%;
+    padding: 1 2;
+    background: #161b22;
+    border: thick #ffd54f;
+}
+
+#confirm-box, #location-box {
+    width: 60;
+}
+
+.modal-title {
+    text-style: bold;
+    color: #ffd54f;
+    margin-bottom: 1;
+}
+
+#preflight-list {
+    height: auto;
+    max-height: 20;
+}
+
+.issue {
+    margin-bottom: 1;
+}
+
+.modal-hint {
+    color: #9e9e9e;
+    margin: 1 0;
+}
+
+.modal-buttons {
+    height: 3;
+    align: right middle;
+}
+
+.modal-buttons Button {
+    margin-left: 2;
+}
+
+/* setup wizard */
+WizardScreen {
+    background: #0d1117;
+    layout: vertical;
+}
+
+#wiz-topbar {
+    height: 1;
+    background: #161b22;
+    padding: 0 1;
+}
+
+#wiz-body {
+    height: 1fr;
+}
+
+#wiz-main {
+    width: 1fr;
+    border: round #ffd54f 60%;
+    border-title-color: #ffd54f;
+    border-title-style: bold;
+    padding: 0 1;
+}
+
+#wiz-steps {
+    height: 1fr;
+}
+
+.wiz-step {
+    height: 1fr;
+}
+
+.wiz-help {
+    height: auto;
+    margin: 0 0 1 0;
+    color: #c9d1d9;
+}
+
+#wiz-ssids, #wiz-ouis {
+    height: 1fr;
+}
+
+#wiz-psk-list {
+    height: auto;
+}
+
+.wiz-field-label {
+    margin-top: 1;
+    color: #c9d1d9;
+}
+
+.wiz-psk.-bad {
+    border: tall #ff1744;
+}
+
+.wiz-err {
+    height: 1;
+    padding: 0 1;
+}
+
+.wiz-open {
+    padding: 0 1;
+}
+
+#wiz-location {
+    margin-bottom: 1;
+}
+
+#wiz-summary {
+    height: auto;
+    margin-bottom: 1;
+}
+
+#wiz-save, #wiz-save-psk {
+    margin: 0 0 0 0;
+}
+
+#wiz-save-psk {
+    margin-left: 4;
+}
+
+#wiz-buttons {
+    height: 3;
+    align: left middle;
+}
+
+#wiz-counter {
+    width: 1fr;
+    content-align: center middle;
+    height: 3;
+    padding: 1 2;
+}
+
+#wiz-side {
+    width: 52;
+}
+
+#wiz-goat {
+    height: 18;
+    min-height: 16;
+    border: round #b388ff 50%;
+    border-title-color: #ffd54f;
+}
+
+#wiz-steplist {
+    height: 1fr;
+    border: round #30363d;
+    padding: 1 1;
+}
+
+/* step 0: interface picker */
+IfaceScreen {
+    background: #0d1117;
+    layout: vertical;
+}
+
+#if-topbar {
+    height: 1;
+    background: #161b22;
+    padding: 0 1;
+}
+
+#if-body {
+    height: 1fr;
+}
+
+#if-main {
+    width: 1fr;
+    border: round #ffd54f 60%;
+    border-title-color: #ffd54f;
+    border-title-style: bold;
+    padding: 0 1;
+}
+
+#if-table {
+    height: 1fr;
+}
+
+#if-detail {
+    height: auto;
+    min-height: 3;
+    margin-top: 1;
+    color: #c9d1d9;
+}
+
+#if-buttons {
+    height: 3;
+}
+
+#if-counter {
+    width: 1fr;
+    height: 3;
+    content-align: center middle;
+    padding: 1 2;
+}
+
+#if-side {
+    width: 52;
+}
+
+#if-goat {
+    height: 18;
+    min-height: 16;
+    border: round #b388ff 50%;
+    border-title-color: #ffd54f;
+}
+
+#if-steplist {
+    height: 1fr;
+    border: round #30363d;
+    padding: 1 1;
+}
+
+TakeoverConfirmScreen {
+    align: center middle;
+    background: #000000 60%;
+}
+
+#takeover-box {
+    max-width: 110;
+}
+
+#takeover-list {
+    height: auto;
+    max-height: 24;
+}
+
+/* keyboard focus: tab / shift+tab cycle through every interactive widget; make it visible */
+#targets, #results, #vendors, #log, #wiz-ssids, #wiz-ouis, #if-table {
+    border: tall #0d1117;
+}
+
+#targets:focus, #results:focus, #vendors:focus, #log:focus,
+#wiz-ssids:focus, #wiz-ouis:focus, #if-table:focus {
+    border: tall #ffd54f;
+}
+
+Tabs:focus {
+    background: #1f2630;
+}
+
+Tabs:focus .-active {
+    text-style: bold reverse;
+}
+
+Button:focus {
+    text-style: bold reverse;
+    border-top: tall #ffd54f;
+}
+
+Checkbox:focus {
+    background: #1f2630;
+    border: tall #ffd54f;
+}
+
+Input:focus {
+    border: tall #ffd54f;
+}
+
+.wiz-psk.-bad:focus {
+    border: tall #ff1744;
+}
+
+/* CSV loader on the wizard's SSID step */
+#wiz-csv-row {
+    height: auto;
+    display: none;
+}
+
+#wiz-csv-row.-open {
+    display: block;
+}
+
+#wiz-csv-path {
+    width: 1fr;
+}
+
+#wiz-csv-load {
+    min-width: 12;
+}
+
+#wiz-sum-location {
+    margin-bottom: 1;
+}
+
+#wiz-buttons Button {
+    min-width: 10;
+    width: auto;
+}
