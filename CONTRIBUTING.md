@@ -16,7 +16,8 @@ reports on how the iwd or systemd-networkd handover behaves. I've only really te
 New checks: IPv6, a TCP port check, throughput, something for roaming. A new check needs a `StepId`, an
 implementation in the runner and in both backends, and tests.
 
-The goat. Quips live in `goatfi/tui/quips.py` and the animation in `goatfi/tui/goat.py`. If you change how it
+The goat (and the stegosaurus and the sheep). Quips live in `goatfi/tui/quips.py` and the animation in
+`goatfi/tui/goat.py`. A new creature is very welcome. If you change how it
 looks, regenerate the README screenshots with `.venv/bin/python scripts/screenshot.py shots 200 0.5` and copy the
 best frames into `docs/img/`.
 

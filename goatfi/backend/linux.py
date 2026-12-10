@@ -23,13 +23,16 @@ import shutil
 import signal
 import socket
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Optional
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
-from goatfi.backend.base import Backend, Lease, PreflightIssue, ProbeOutcome, TakeoverStep, WifiIface
+from goatfi.backend.base import (
+    Backend, HttpResponse, Lease, PreflightIssue, ProbeOutcome, TakeoverStep, WifiIface,
+)
 from goatfi.config import Config
 from goatfi.models import Credential, ScanResult, Security
 
@@ -38,6 +41,8 @@ WPA_CTRL_DIR = RUN_DIR / "wpa"
 LEASE_ENV = RUN_DIR / "lease.env"
 PORTAL_URL = "http://connectivitycheck.gstatic.com/generate_204"
 PORTAL_HOST = "connectivitycheck.gstatic.com"
+PORTAL_UA = "Mozilla/5.0 (X11; Linux x86_64) GoatFi"   # some portals only serve browsers
+PORTAL_MAX_BYTES = 1_000_000
 POLICY_TABLE = "4242"
 POLICY_PRIO = "4242"
 DHCP_ORDER = ("dhcpcd", "dhclient", "udhcpc")
@@ -312,6 +317,32 @@ def classify_http(code: int, redirect: str, seconds: Optional[float], rc: int = 
     if 300 <= code < 400:
         return ProbeOutcome(False, f"{code} redirect → {redirect or '?'}{tm}", rtt_ms=ms)
     return ProbeOutcome(False, f"HTTP {code}{tm}", rtt_ms=ms)
+
+
+def parse_http_headers(text: str) -> tuple[int, dict[str, str]]:
+    """A curl -D dump -> (status, lower-cased headers) of the last response (skips 100 Continue)."""
+    blocks = [b for b in re.split(r"\r?\n\r?\n", text or "") if b.strip()]
+    status, headers = 0, {}
+    for blk in blocks:
+        lines = blk.splitlines()
+        m = re.match(r"HTTP/[\d.]+\s+(\d{3})", lines[0].strip()) if lines else None
+        if not m:
+            continue
+        status, headers = int(m.group(1)), {}
+        for ln in lines[1:]:
+            k, sep, v = ln.partition(":")
+            if sep:
+                headers[k.strip().lower()] = v.strip()
+    return status, headers
+
+
+def decode_body(raw: bytes, content_type: str) -> str:
+    m = re.search(r"charset=([\w.-]+)", content_type or "", re.I)
+    enc = m.group(1) if m else "utf-8"
+    try:
+        return raw.decode(enc, errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
 
 
 def parse_ip_addr_json(text: str) -> Optional[tuple[str, int]]:
@@ -1003,6 +1034,7 @@ class LinuxBackend(Backend):
         self._arping_flavor: Optional[str] = None
         self._policy_ip: Optional[str] = None
         self._mac_randomized = False
+        self._portal_tmp: Optional[Path] = None   # cookie jar etc. for the portal click-through
         self._orig_mac: Optional[str] = None      # address before _randomize_mac, restored on exit
         self._dhcp_active = False                  # a DHCP client of ours may be running
         self._undo: list[TakeoverStep] = []        # what take_over changed, for release()
@@ -1189,6 +1221,7 @@ class LinuxBackend(Backend):
             return []
         lines: list[str] = []
         iface = self.iface
+        self._drop_portal_dir()
         if self._ctrl is not None:
             self._ctrl.close()
             self._ctrl = None
@@ -1886,6 +1919,86 @@ class LinuxBackend(Backend):
             out.rtt_ms = r.elapsed_ms
         return out
 
+    async def _resolve_args(self, url: str, timeout_s: float) -> tuple[list[str], str]:
+        """--resolve host:port:ip via the DHCP DNS (then cfg.dns_server), so curl uses the
+        venue's resolver even when the system resolver goes out another interface."""
+        u = urlsplit(url)
+        host = u.hostname or ""
+        try:
+            port = u.port or (443 if u.scheme == "https" else 80)
+        except ValueError:
+            return [], ""
+        if not host or _IPV4_RE.match(host) or not self._lease:
+            return [], ""
+        servers = list(self._lease.dns_servers) + [self.cfg.dns_server]
+        for srv in dict.fromkeys(x for x in servers if x):
+            recs, _ = await self._dig(host, srv, min(2.0, timeout_s))
+            if recs:
+                via = f" (resolved via {srv})" if srv not in self._lease.dns_servers else ""
+                return ["--resolve", f"{host}:{port}:{recs[0]}"], via
+        return [], ""
+
+    supports_http_fetch = True
+
+    def _portal_dir(self) -> Path:
+        if self._portal_tmp is None or not self._portal_tmp.exists():
+            self._portal_tmp = Path(tempfile.mkdtemp(prefix="goatfi-portal-"))
+            (self._portal_tmp / "cookies.txt").touch()
+        return self._portal_tmp
+
+    def _drop_portal_dir(self) -> None:
+        if self._portal_tmp is not None:
+            shutil.rmtree(self._portal_tmp, ignore_errors=True)
+            self._portal_tmp = None
+
+    async def http_fetch(self, method: str, url: str, data: Optional[list[tuple[str, str]]],
+                         timeout_s: float) -> HttpResponse:
+        """One request for the captive-portal click-through: bound to the Wi-Fi, venue DNS,
+        cookies kept per AP, no redirects followed, TLS not verified (portal pages often have
+        self-signed or mismatched certs; nothing secret is sent)."""
+        u = urlsplit(url)
+        if u.scheme not in ("http", "https"):
+            return HttpResponse(0, url, error=f"won't fetch {u.scheme or 'relative'} URL")
+        d = self._portal_dir()
+        hdr, body = d / "headers.txt", d / "body.bin"
+        for f in (hdr, body):
+            try:
+                f.unlink()
+            except FileNotFoundError:
+                pass
+        cmd = ["curl", "-q", "--noproxy", "*", "--interface", self.iface, "-s", "-k", "--compressed",
+               "-A", PORTAL_UA, "-b", str(d / "cookies.txt"), "-c", str(d / "cookies.txt"),
+               "-D", str(hdr), "-o", str(body), "--max-filesize", str(PORTAL_MAX_BYTES),
+               "-w", "%{http_code}", "-m", f"{max(1.0, timeout_s):g}"]
+        res_args, _ = await self._resolve_args(url, timeout_s)
+        cmd += res_args
+        if method.upper() == "POST":
+            cmd += ["--data-raw", urlencode(data or [])]     # curl: POST, form-urlencoded
+        cmd += ["--url", url]
+        r = await run_cmd(cmd, timeout_s + 2)
+        if r.rc in (126, 127):
+            return HttpResponse(0, url, error=_tail(r.err, 80) or "curl missing", tool_error=True)
+        try:
+            code = int((r.out or "0").strip().split()[0])
+        except (ValueError, IndexError):
+            code = 0
+        try:
+            status, headers = parse_http_headers(hdr.read_text(errors="replace"))
+        except OSError:
+            status, headers = 0, {}
+        code = code or status
+        if code == 0:
+            why = {6: "could not resolve host", 7: "connection failed", 28: "timeout",
+                   35: "TLS handshake failed"}.get(r.rc, f"curl rc {r.rc}")
+            return HttpResponse(0, url, error=why, elapsed_ms=r.elapsed_ms)
+        try:
+            raw = body.read_bytes()[:PORTAL_MAX_BYTES]
+        except OSError:
+            raw = b""
+        ctype = headers.get("content-type", "")
+        return HttpResponse(code, url, location=headers.get("location", ""), content_type=ctype,
+                            body=decode_body(raw, ctype), elapsed_ms=r.elapsed_ms)
+
     async def http_get(self, url: str, timeout_s: float) -> ProbeOutcome:
         """curl bound to the Wi-Fi iface, no redirects followed; resolved via the DHCP DNS
         (falling back to cfg.dns_server) so the venue's resolver path is what gets tested."""
@@ -1928,6 +2041,7 @@ class LinuxBackend(Backend):
         except Exception:
             pass
         self._lease = None
+        self._drop_portal_dir()
         if self._ctrl:
             try:
                 await self._ctrl.request("DISCONNECT", timeout=2)

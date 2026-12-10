@@ -12,6 +12,7 @@ from typing import Awaitable, Callable, Optional
 
 from goatfi.backend.base import Backend, Lease, ProbeOutcome
 from goatfi.config import Config
+from goatfi.portal import check_portal
 from goatfi.models import (
     STEP_LABELS, STEP_ORDER, APTestResult, ScanResult, Security, StepId, StepResult, StepStatus,
     Verdict,
@@ -56,7 +57,7 @@ class LogLine(RunnerEvent):
 # (DNS_DHCP / DNS / HTTP FAILs count against the verdict but never stop each other: the user
 # should see whether only the venue DNS is broken.)
 HARD_FAIL = {StepId.ASSOC, StepId.DHCP, StepId.ARP_GW, StepId.PING_INET}
-# Failure here is informational -> WARN.
+# Failure here is informational -> WARN (a portal we can't get past is WARN or FAIL per config).
 SOFT_FAIL = {StepId.PORTAL}
 # ASSOC failures that retrying cannot fix.
 _NO_RETRY_PREFIXES = ("WRONG_KEY", "ASSOC_REJECT", "AUTH_REJECT", "TEMP_DISABLED")
@@ -81,6 +82,7 @@ class TestRunner:
         self._skip = False
         self._step_task: Optional[asyncio.Task] = None
         self.running = False
+        self._portal_accepted: set[str] = set()     # SSIDs whose portal we clicked through
 
     # ---------------------------------------------------------------- control
     def cancel(self) -> None:
@@ -245,6 +247,20 @@ class TestRunner:
                              fail_status=StepStatus.WARN if self.cfg.gateway_ping_fail_is_warn
                              else StepStatus.FAIL, **self._quick_retry())
 
+            # PORTAL: before the internet checks, so a click-through portal is out of the way first
+            if not self.cfg.test_portal:
+                self._set(res, res.steps[StepId.PORTAL], StepStatus.SKIP, "disabled", None, 0)
+            else:
+                p_out = await self._step(res, StepId.PORTAL, lambda: self._portal(t, to.portal_s),
+                                         fail_status=StepStatus.WARN, retry_if=lambda o: o.error)
+                if p_out.blocked:
+                    if not self.cfg.portal_login_is_warn:
+                        ps = res.steps[StepId.PORTAL]
+                        self._set(res, ps, StepStatus.FAIL, ps.detail, ps.duration_ms, ps.attempts)
+                    for sid in (StepId.PING_INET, StepId.DNS_DHCP, StepId.DNS, StepId.HTTP):
+                        self._set(res, res.steps[sid], StepStatus.SKIP, "behind captive portal", None, 0)
+                    return self._done(res)
+
             # PING_INET
             await self._step(res, StepId.PING_INET, lambda: self._ping(self.cfg.internet_ping_target),
                              **self._quick_retry())
@@ -281,15 +297,6 @@ class TestRunner:
                                  lambda: self.backend.http_get(self.cfg.http_url, to.portal_s),
                                  retry_if=lambda o: o.error)
 
-            # PORTAL
-            if not self.cfg.test_portal:
-                self._set(res, res.steps[StepId.PORTAL], StepStatus.SKIP, "disabled", None, 0)
-            else:
-                if not dns_ok:
-                    self._set(res, res.steps[StepId.PORTAL], StepStatus.SKIP, "no working DNS", None, 0)
-                else:
-                    await self._step(res, StepId.PORTAL, lambda: self.backend.portal_probe(to.portal_s),
-                                     fail_status=StepStatus.WARN)
             return self._done(res)
 
         except _Interrupted:
@@ -307,6 +314,24 @@ class TestRunner:
         finally:
             if touched_radio:
                 await self._teardown()
+
+    async def _portal(self, t: ScanResult, timeout_s: float) -> ProbeOutcome:
+        """Captive portal check (and click-through) for the AP we're on."""
+        be = self.backend
+        if getattr(be, "supports_http_fetch", False):
+            out = await check_portal(be.http_fetch, auto_accept=self.cfg.portal_auto_accept,
+                                     timeout_s=timeout_s)
+        else:       # backend can only probe: a portal is reported, never clicked
+            out = await be.portal_probe(timeout_s)
+            if not out.ok and out.detail.startswith("captive portal"):
+                out.blocked = True
+        key = t.ssid
+        if out.ok and out.detail.startswith("accepted"):
+            self._portal_accepted.add(key)
+        elif out.ok and key in self._portal_accepted and not self.cfg.randomize_mac:
+            # portals usually let a MAC through venue-wide once accepted
+            out.detail += " (MAC already accepted on an earlier AP)"
+        return out
 
     def ping_deadline(self) -> float:
         """count*interval + wait + 0.5 s (2.5 s by default), capped by timeouts.ping_s."""
@@ -406,7 +431,7 @@ class TestRunner:
                 break
         verdict = res.compute_verdict()
         if reason is None and verdict == Verdict.WARN:      # GOOD*: say which step warned
-            for sid in STEP_ORDER:
+            for sid in [StepId.PORTAL] + STEP_ORDER:        # a portal in the way matters most
                 s = res.steps[sid]
                 if s.status == StepStatus.WARN:
                     reason = f"{STEP_LABELS[sid]}: {s.detail}"

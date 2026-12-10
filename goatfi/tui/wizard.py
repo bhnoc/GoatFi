@@ -36,7 +36,7 @@ from goatfi.backend.select import (
 )
 from goatfi.config import Config, load_creds_csv
 from goatfi.models import Credential, ScanResult
-from goatfi.tui.goat import GoatWidget
+from goatfi.tui.goat import GoatWidget, app_theme, brand_style, creature, retitle
 from goatfi.tui.widgets import band_text, signal_bars
 
 STEPS = ["SSID", "Vendors / OUIs", "PSK", "Start"]
@@ -187,6 +187,8 @@ def config_yaml(cfg: Config, include_psk: bool) -> str:
         "ping_interval_s": cfg.ping_interval_s,
         "ping_wait_s": cfg.ping_wait_s,
         "test_portal": cfg.test_portal,
+        "portal_auto_accept": cfg.portal_auto_accept,
+        "portal_login_is_warn": cfg.portal_login_is_warn,
         "retries": cfg.retries,
         "randomize_mac": cfg.randomize_mac,
         "location": cfg.location,
@@ -293,6 +295,7 @@ class WizardScreen(Screen[Optional[WizardResult]]):
         self.selected: set[tuple[str, str]] = set()
         self._oui_ssids: Optional[tuple[str, ...]] = None
         self.scanning = False
+        self._ssid_prompt = False         # the SSID step shows its prompt (re-worded on D / S / G)
         self.psk_visible = False
         self._psk_inputs: dict[str, Input] = {}
         self._psk_errs: dict[str, Static] = {}
@@ -344,7 +347,7 @@ class WizardScreen(Screen[Optional[WizardResult]]):
     def on_mount(self) -> None:
         goat = self.query_one("#wiz-goat", GoatWidget)
         goat.quip_bucket = "setup"
-        goat.border_title = "🐐 setup"
+        goat.border_title = retitle("🐐 setup", app_theme(self))
         self.query_one("#wiz-main").border_title = "setup wizard"
         st = self.query_one("#wiz-ssids", DataTable)
         for label, key in (("✓", "chk"), ("SSID", "ssid"), ("APs", "aps"), ("BSSIDs", "bssids"),
@@ -365,7 +368,8 @@ class WizardScreen(Screen[Optional[WizardResult]]):
 
     def _update_chrome(self) -> None:
         t = Text()
-        t.append(" 🐐 GoatFi setup ", style="bold #000000 on #ffd54f")
+        theme = app_theme(self)
+        t.append(f" {creature(theme).emoji} GoatFi setup ", style=brand_style(theme))
         t.append(f"  step {self.step + 1}/{len(STEPS)}  ", style="#9e9e9e")
         t.append(STEPS[self.step], style="bold #40c4ff")
         t.append(f"   iface {self.backend.iface}", style="#757575")
@@ -442,6 +446,7 @@ class WizardScreen(Screen[Optional[WizardResult]]):
         goat = self.query_one("#wiz-goat", GoatWidget)
         help_ = self.query_one("#wiz-ssid-help", Static)
         self.scanning = True
+        self._ssid_prompt = False
         table.loading = True
         goat.set_state("scanning")
         help_.update(Text("⠿ scanning the airwaves… (a full scan takes a few seconds)", style="#40c4ff"))
@@ -459,14 +464,24 @@ class WizardScreen(Screen[Optional[WizardResult]]):
         visible = {s.ssid for s in self.summaries}
         self.picked_ssids = [s for s in self.picked_ssids if s in visible]
         self._fill_ssids()
-        help_.update(Text.assemble(
-            ("Which network should the goat test? ", "bold"),
+        self._show_ssid_prompt()
+        goat.set_state("idle", message=f"found {len(self.summaries)} SSIDs")
+        self._update_counter()
+
+    def _show_ssid_prompt(self) -> None:
+        self._ssid_prompt = True
+        self.query_one("#wiz-ssid-help", Static).update(Text.assemble(
+            (f"Which network should the {creature(app_theme(self)).name} test? ", "bold"),
             ("space", "bold #ffd54f"), " toggles (several are fine), ",
             ("enter", "bold #ffd54f"), " continues, ", ("r", "bold #ffd54f"), " rescans, ",
             ("c", "bold #ffd54f"), " loads an ssid,psk CSV (nearest AP per SSID).  ",
-            (f"{len(scan)} BSSIDs, {len(self.summaries)} SSIDs; hidden SSIDs are not listed.", "#757575")))
-        goat.set_state("idle", message=f"found {len(self.summaries)} SSIDs")
-        self._update_counter()
+            (f"{len(self.scan)} BSSIDs, {len(self.summaries)} SSIDs; hidden SSIDs are not listed.", "#757575")))
+
+    def apply_creature(self, theme: str) -> None:
+        """D / S / G pressed: re-word the chrome (the GoatWidget swaps itself)."""
+        self._update_chrome()
+        if self._ssid_prompt:
+            self._show_ssid_prompt()
 
     def _fill_ssids(self) -> None:
         table = self.query_one("#wiz-ssids", DataTable)

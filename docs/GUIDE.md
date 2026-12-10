@@ -6,13 +6,14 @@
 4. [A real run](#a-real-run)
 5. [Walk mode](#walk-mode)
 6. [CSV mode](#csv-mode)
-7. [Vendor and OUI filters](#vendor-and-oui-filters)
-8. [Keys](#keys)
-9. [Results](#results)
-10. [Config file](#config-file)
-11. [Command-line options](#command-line-options)
-12. [Headless mode](#headless-mode)
-13. [When things go wrong](#when-things-go-wrong)
+7. [Open networks and captive portals](#open-networks-and-captive-portals)
+8. [Vendor and OUI filters](#vendor-and-oui-filters)
+9. [Keys](#keys)
+10. [Results](#results)
+11. [Config file](#config-file)
+12. [Command-line options](#command-line-options)
+13. [Headless mode](#headless-mode)
+14. [When things go wrong](#when-things-go-wrong)
 
 ## What you need
 
@@ -133,6 +134,32 @@ as "not visible". One that's on the air but filtered out, for example because it
 Press `o` on a row to try the next closest AP for that SSID. `--try-others N` does that automatically for up to N
 extra APs per SSID. Walk mode works here as well, so SSIDs get picked up as you come into range of them.
 
+## Open networks and captive portals
+
+Guest networks are usually open, with a captive portal in front of the internet. To test one, list it without a
+PSK: leave `psk` out in `goatfi.yaml`, leave the PSK column empty in a CSV, or just pick the open SSID during
+setup.
+
+After the gateway checks, GoatFi asks `http://connectivitycheck.gstatic.com/generate_204` for its usual empty
+204 answer. If something else answers instead, that's a portal. GoatFi loads the portal page and looks for exactly
+one way through: a single "Accept", "I agree", "Continue" or "Connect" button or link, on a page that doesn't want
+anything typed in. If it finds one, it clicks it. Hidden form fields go along, a terms-of-use checkbox gets ticked,
+and a "send me offers" box gets left alone. It follows the portal through as many as five pages (a welcome page,
+then a terms page, say) and checks again. Once the 204 comes back, the Portal step passes with what it clicked,
+e.g. `accepted 'Get online' → 'Accept and connect' at portal.venue.example (1.4s)`, and the internet checks run as
+normal.
+
+GoatFi won't guess. If the portal wants an email address, a room number, a voucher code or a password, or offers
+two buttons that both look like the way in, or only works with JavaScript, the Portal step says what it found
+(`captive portal at portal.venue.example: asks for an email address`). The internet checks are then marked
+"behind captive portal" instead of failing. The AP comes out GOOD\*, because it got you as far as the portal. If
+you'd rather call that BAD, set `portal_login_is_warn: false`. To never click anything, set
+`portal_auto_accept: false`.
+
+Most portals remember your MAC address across the whole venue once you've accepted. So the first AP shows you the
+portal, and later APs on the same SSID go straight through, with "(MAC already accepted on an earlier AP)" in the
+Portal detail. To see the portal on every AP, set `randomize_mac: true`, which gives each AP a fresh MAC.
+
 ## Vendor and OUI filters
 
 You can filter in a few places:
@@ -162,16 +189,24 @@ beacons. APs GoatFi can't place show as "Unknown", and you can still pick them b
 | `e` | Show where results are being saved |
 | `q`, `ctrl+c`, `ctrl+q` | Quit (asks first if a test is running) |
 | `Tab` / `Shift+Tab` | Move between fields |
+| `D` (Shift+D) | Dino mode: a stegosaurus that tail-slaps failed APs into the dumpster. Press again for the goat. |
+| `S` (Shift+S) | Sheep mode: a sheep with an `l34n` name tag. Press again for the goat. |
+| `G` (Shift+G) | Back to the goat |
 
 In setup: `r` rescans, `c` loads a CSV, `space` toggles, `a` and `n` select all or none, `ctrl+t` shows or hides
 the PSK, and `escape` goes back.
+
+The theme keys work on every screen, setup included, and the theme sticks until you quit. They don't fire while
+you're typing in a text box, so a capital D in a PSK is just a D. The theme changes the animal, its jokes and a
+few labels; results and saved files are the same whichever animal you're watching. `--theme dino` or
+`--theme sheep` starts GoatFi that way.
 
 ## Results
 
 | Verdict | Meaning |
 |---------|---------|
 | GOOD | Every check passed |
-| GOOD\* | It works, but something's off. Usually "Ping GW: 0/2 replies", meaning the gateway ignores ping. |
+| GOOD\* | It works, but something's off. Usually "Ping GW: 0/2 replies", meaning the gateway ignores ping, or a captive portal GoatFi couldn't get past. |
 | BAD | A check failed, and the reason says which, e.g. `Assoc/PSK: WRONG_KEY (reason 15)`, `DHCP: timeout`, `HTTP 200: redirect → http://portal…` |
 | SKIPPED | Not tested: 802.1X, no PSK for that SSID, or you skipped it |
 
@@ -182,6 +217,10 @@ Reasons you'll see a lot:
 - `TIMEOUT` or `NOT_FOUND`: the AP went quiet, or you walked out of range.
 - `DHCP: timeout`: it associated but never got an address.
 - `DNS (DHCP)` failing while `DNS 1.1.1.1` passes: the venue's own DNS server is the problem.
+- `Portal: captive portal at …: asks for an email address`: a portal that needs a person. See
+  [Open networks and captive portals](#open-networks-and-captive-portals).
+- `HTTP 200: 302 redirect → …` with the Portal step passing: something between you and the internet still
+  redirects web traffic. Usually a portal that only kicks in for some sites, or a transparent proxy.
 
 Each result is written as soon as it's done, to `goatfi-results/goatfi-<date>-<time>.csv` and a matching
 `.jsonl`. They include every check's status, timing and details, plus the IP, gateway, DNS servers, vendor, AP
@@ -204,6 +243,9 @@ rescan_every: 3               # walk mode
 vendors: []                   # [] = all
 min_signal_dbm: -75           # ignore APs weaker than this
 gateway_ping_fail_is_warn: true
+portal_auto_accept: true      # click through a simple "Accept" portal
+portal_login_is_warn: true    # a portal GoatFi can't get past: GOOD* (true) or BAD (false)
+randomize_mac: false          # true: new MAC per AP, so each AP shows its portal
 http_url: http://www.google.com/
 dhcp_client: auto             # auto | dhcpcd | dhclient | udhcpc
 ```
@@ -216,7 +258,7 @@ If the config has no networks in it, GoatFi starts the setup screens.
 goatfi [-c CONFIG] [--mock] [--iface IFACE] [--vendor V] [--oui OUI]
        [--location LABEL] [--wizard] [--all] [--headless] [--csv PATH]
        [--mode survey|nearest] [--rescan-every N] [--try-others N]
-       [--force-iface] [--seed N]
+       [--force-iface] [--theme goat|dino|sheep] [--seed N]
 ```
 
 | Option | What it does |
@@ -234,6 +276,7 @@ goatfi [-c CONFIG] [--mock] [--iface IFACE] [--vendor V] [--oui OUI]
 | `--rescan-every N` | Walk mode: rescan after every N APs |
 | `--try-others N` | Nearest mode: test up to N more APs per SSID |
 | `--force-iface` | Take the interface even if your SSH session runs over it |
+| `--theme` | Start as `goat` (default), `dino` or `sheep` |
 | `--seed N` | Random seed for the fake venue |
 
 ## Headless mode

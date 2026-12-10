@@ -18,24 +18,32 @@ passes it says something like "Yummy Wifi!" When one fails it yells "BAAAAAaaaad
 
 <p align="center"><img src="docs/img/goatfi-dumpster.svg" width="70%" alt="A wrong password: the goat yells BAAAAAaaaad, the AP slams into the dumpster and the row turns red"><br><em>Wrong password. Into the dumpster.</em></p>
 
-<sub>Both screenshots are from <code>--mock</code> mode. <code>scripts/screenshot.py</code> regenerates them.</sub>
+If a goat isn't your thing, press Shift+D and it becomes a stegosaurus that knocks failed APs off the ceiling
+with its spiked tail, or Shift+S for a sheep wearing an `l34n` name tag. Shift+G brings the goat back.
+
+<p align="center"><img src="docs/img/goatfi-dino.svg" width="49%" alt="Dino mode: a stegosaurus swings its spiked tail, THWACK, and knocks the failed AP off the ceiling toward the dumpster"> <img src="docs/img/goatfi-sheep.svg" width="49%" alt="Sheep mode: a woolly sheep with an l34n name tag yells BAAAAAaaaad as the failed AP lands in the dumpster"></p>
+
+<sub>All screenshots are from <code>--mock</code> mode. <code>scripts/screenshot.py</code> regenerates the goat ones.</sub>
 
 ## The checks
 
 For each AP, in order:
 
 1. Is it still visible in the scan?
-2. Does it accept the SSID and PSK? (WPA2, WPA3-SAE and transition mode all work)
+2. Does it accept the SSID and PSK? (WPA2, WPA3-SAE, transition mode, and open networks with no PSK at all)
 3. DHCP: do we get an address, a gateway and DNS servers?
 4. ARP to the gateway
 5. Ping the gateway. A failure here is only a warning, because plenty of gateways drop ICMP.
-6. Ping 8.8.8.8
-7. A DNS lookup using the DNS server DHCP handed out
-8. A DNS lookup against 1.1.1.1
-9. An HTTP GET of `http://www.google.com/` that has to come back 200, so a captive portal redirect counts as a fail
-10. An optional captive portal probe (warning only)
+6. Is there a captive portal? If the portal is a plain "Accept" or "I agree" page, GoatFi clicks through it and
+   keeps going. If it wants a login or an email address, GoatFi says so and stops there.
+7. Ping 8.8.8.8
+8. A DNS lookup using the DNS server DHCP handed out
+9. A DNS lookup against 1.1.1.1
+10. An HTTP GET of `http://www.google.com/` that has to come back 200
 
-When something fails, the verdict says where, e.g. `Assoc/PSK: WRONG_KEY` or `DHCP: timeout`.
+When something fails, the verdict says where, e.g. `Assoc/PSK: WRONG_KEY` or `DHCP: timeout`. An AP stuck behind
+a portal GoatFi can't get through comes out GOOD\* with the reason (you can make that BAD in the config), since
+the AP itself did its job.
 
 ## Other things it does
 

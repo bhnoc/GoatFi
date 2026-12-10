@@ -21,6 +21,20 @@ class ProbeOutcome:
     warn: bool = False               # ok-ish but should be flagged (e.g. partial loss)
     rtt_ms: Optional[float] = None
     error: bool = False              # the probe itself broke (tool error), as opposed to "no reply"
+    blocked: bool = False            # Portal step: a captive portal is still in the way
+
+
+@dataclass
+class HttpResponse:
+    """One HTTP exchange over the Wi-Fi interface (redirects are not followed)."""
+    status: int                      # 0 = no response
+    url: str                         # the URL that was requested
+    location: str = ""               # Location header, as sent
+    content_type: str = ""
+    body: str = ""                   # decoded, capped
+    error: str = ""                  # why there was no response
+    tool_error: bool = False         # the HTTP tool itself is broken/missing
+    elapsed_ms: float = 0.0
 
 
 @dataclass
@@ -108,6 +122,15 @@ class Backend(abc.ABC):
         """GET url over the Wi-Fi iface without following redirects; ok only on HTTP 200.
         A 30x => ok=False, detail "redirect → <location>". Default: not supported."""
         return ProbeOutcome(False, "HTTP test not supported by this backend", error=True)
+
+    supports_http_fetch = False
+
+    async def http_fetch(self, method: str, url: str, data: Optional[list[tuple[str, str]]],
+                         timeout_s: float) -> HttpResponse:
+        """One GET/POST (form-encoded data) over the Wi-Fi iface, cookies kept for the current
+        AP, redirects NOT followed. Used by the captive-portal click-through (goatfi.portal).
+        Backends that implement it set supports_http_fetch = True."""
+        return HttpResponse(0, url, error="not supported by this backend", tool_error=True)
 
     @abc.abstractmethod
     async def teardown(self) -> None:

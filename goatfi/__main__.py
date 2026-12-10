@@ -39,6 +39,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="walk mode: rescan after every N targets (0 = only when the queue is empty)")
     p.add_argument("--try-others", type=int, metavar="N", default=0,
                    help="nearest mode: also test up to N more APs per SSID (next strongest)")
+    p.add_argument("--theme", choices=["goat", "dino", "sheep"], default=None,
+                   help="start as a stegosaurus (dino) or a sheep; in the TUI shift+D / shift+S / shift+G "
+                        "switch any time")
     p.add_argument("--force-iface", action="store_true",
                    help="take over the Wi-Fi interface even if your SSH session runs over it")
     return p
@@ -113,7 +116,7 @@ def make_backend(cfg: Config, mock: bool, seed: Optional[int]):
 
 # ── headless ──────────────────────────────────────────────────────────────
 async def run_headless(cfg: Config, backend, mock: bool, wizard: bool = False,
-                       pick_iface: bool = False, try_others: int = 0) -> int:
+                       pick_iface: bool = False, try_others: int = 0, theme: str = "goat") -> int:
     from rich.console import Console
     from rich.table import Table
     from rich.text import Text
@@ -122,12 +125,14 @@ async def run_headless(cfg: Config, backend, mock: bool, wizard: bool = False,
     from goatfi.models import STEP_ORDER, Verdict
     from goatfi.runner import LogLine, StepUpdate, TargetFinished, TargetStarted, TestRunner
     from goatfi.tui.app import exporter_paths, exporter_write, make_exporter
+    from goatfi.tui.goat import creature
     from goatfi.tui.quips import QuipPicker
     from goatfi.tui.widgets import band_text, signal_bars, status_icon, step_short, verdict_badge
 
     import shutil
     con = Console(width=max(shutil.get_terminal_size((160, 40)).columns, 200))
-    quips = QuipPicker()
+    quips = QuipPicker(theme=theme)
+    emoji = creature(theme).emoji
     taken = False
     if wizard and not sys.stdin.isatty():       # fail before touching the interface
         con.print("[bold red]Setup needs a terminal (stdin is not one): pass -c goatfi.yaml with "
@@ -157,7 +162,7 @@ async def run_headless(cfg: Config, backend, mock: bool, wizard: bool = False,
         for ln in await backend.take_over(name):
             con.print(Text(f"takeover: {ln}", style="dim"))
         taken = True
-        con.print(Text.assemble((" 🐐 GoatFi ", "bold black on #ffd54f"), "  ",
+        con.print(Text.assemble((f" {emoji} GoatFi ", "bold black on #ffd54f"), "  ",
                                 (" MOCK " if mock else " LIVE ", "bold white on #7c4dff" if mock else "bold white on red"),
                                 f"  iface {backend.iface}  location {cfg.location or '-'}"))
         issues = await backend.preflight()
@@ -223,7 +228,7 @@ async def run_headless(cfg: Config, backend, mock: bool, wizard: bool = False,
                 line.append_text(verdict_badge(r.verdict))
                 if r.failure_reason:
                     line.append(f" {r.failure_reason}", style="#ff8a80")
-                line.append(f"  🐐 {quips.pick(q)}", style="italic #ffd54f")
+                line.append(f"  {emoji} {quips.pick(q)}", style="italic #ffd54f")
                 con.print(line)
             elif isinstance(ev, LogLine) and ev.level in ("warn", "warning", "error"):
                 con.print(f"[dim]{ev.level}: {ev.message}[/]")
@@ -254,7 +259,7 @@ async def run_headless(cfg: Config, backend, mock: bool, wizard: bool = False,
             (f" GOOD* {counts[Verdict.WARN]} ", "bold black on #ffd600"), " ",
             (f" BAD {counts[Verdict.BAD]} ", "bold white on #d50000"), " ",
             (f" SKIPPED {counts[Verdict.SKIPPED]} ", "bold white on #616161"),
-            ("   🐐 " + quips.pick("done"), "italic #ffd54f")))
+            (f"   {emoji} " + quips.pick("done"), "italic #ffd54f")))
         if exporter is not None and callable(getattr(exporter, "close", None)):
             exporter.close()
         return 1 if counts[Verdict.BAD] else 0
@@ -331,14 +336,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.headless:
         try:
             return asyncio.run(run_headless(cfg, backend, args.mock, wizard=wizard, pick_iface=pick_iface,
-                                            try_others=args.try_others))
+                                            try_others=args.try_others, theme=args.theme or "goat"))
         except KeyboardInterrupt:
             backend.release_sync()
             return 130
 
     from goatfi.tui.app import GoatFiApp
     app = GoatFiApp(cfg, backend, mock=args.mock, auto_all=args.all, wizard=wizard, pick_iface=pick_iface,
-                    try_others=args.try_others)
+                    try_others=args.try_others, creature=args.theme or "goat")
     try:
         app.run()
     finally:

@@ -66,7 +66,7 @@ EXPECT = {
     M.GW_ICMP_DROP: (Verdict.WARN, "Ping GW:"),
     M.NO_INTERNET: (Verdict.BAD, "Ping 8.8.8.8:"),
     M.DNS_FAIL: (Verdict.BAD, "DNS (DHCP):"),
-    M.CAPTIVE_PORTAL: (Verdict.BAD, "HTTP 200: 302 redirect → https://portal."),
+    M.CAPTIVE_PORTAL: (Verdict.WARN, "Portal: captive portal at portal.confcenter.example: asks for an email"),
 }
 
 
@@ -101,9 +101,11 @@ def test_seeded_verdicts():
             assert r.steps[StepId.DNS].status == StepStatus.PASS
             assert r.steps[StepId.HTTP].status == StepStatus.PASS
         if mode == M.CAPTIVE_PORTAL:
-            assert r.steps[StepId.HTTP].status == StepStatus.FAIL
+            # a login portal can't be clicked through: the internet checks are skipped, not failed
             assert r.steps[StepId.PORTAL].status == StepStatus.WARN
             assert "captive portal" in r.steps[StepId.PORTAL].detail
+            for sid in (StepId.PING_INET, StepId.DNS_DHCP, StepId.DNS, StepId.HTTP):
+                assert (r.steps[sid].status, r.steps[sid].detail) == (StepStatus.SKIP, "behind captive portal")
         if mode == M.WRONG_KEY:
             assert r.steps[StepId.DHCP].status == StepStatus.SKIP
         if mode == M.OK:
@@ -392,7 +394,7 @@ def test_no_dns_from_dhcp_fails():
     assert res.steps[StepId.HTTP].status == StepStatus.PASS
 
 
-def test_all_dns_broken_skips_http_and_portal():
+def test_all_dns_broken_skips_http():
     cfg = make_cfg()
     be = MockBackend(cfg, seed=5)
     scan = run(be.scan())
@@ -404,7 +406,7 @@ def test_all_dns_broken_skips_http_and_portal():
     res = run(TestRunner(be, cfg, lambda e: None).run(_targets(be, scan, M.OK)))[0]
     assert res.steps[StepId.DNS].status == StepStatus.FAIL
     assert res.steps[StepId.HTTP].status == StepStatus.SKIP
-    assert res.steps[StepId.PORTAL].status == StepStatus.SKIP
+    assert res.steps[StepId.PORTAL].status == StepStatus.PASS     # runs before DNS now
 
 
 def test_http_toggle_and_default_backend_impl():

@@ -45,7 +45,9 @@ class Config:
     ping_count: int = 2              # pings per ping step; fail after this many lost in a row
     ping_interval_s: float = 0.5
     ping_wait_s: float = 1.0         # per-reply wait
-    test_portal: bool = True
+    test_portal: bool = True         # check for a captive portal (after Ping GW, before the internet tests)
+    portal_auto_accept: bool = True  # click through a portal with a single accept/continue button
+    portal_login_is_warn: bool = True  # portal we can't get past: True = GOOD*, False = BAD
     retries: int = 1                 # extra attempts per network probe step
     randomize_mac: bool = False
     # Modes

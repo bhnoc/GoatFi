@@ -43,7 +43,7 @@ from goatfi.models import (
 from goatfi.runner import (
     LogLine, RunFinished, RunnerEvent, StepUpdate, TargetFinished, TargetStarted, TestRunner,
 )
-from goatfi.tui.goat import GoatWidget
+from goatfi.tui.goat import THEME_BINDINGS, THEMES, GoatWidget, brand_style, creature
 from goatfi.tui.screens import ConfirmScreen, LocationScreen, PreflightScreen
 from goatfi.tui.ifaces import IfaceScreen
 from goatfi.tui.wizard import DEFAULT_SAVE_PATH, WizardScreen, apply_result, save_config
@@ -57,6 +57,8 @@ WALK_IDLE_S = 12.0          # walk mode, empty queue: rescan this often
 STOP_GRACE_S = 4.0          # x / quit: cooperative stop window before the session worker is cancelled
 MISSING = "missing|"        # row-key prefix of a CSV SSID that is not visible
 FILTERED = "filtered|"      # row-key prefix of a CSV SSID on the air whose APs are all filtered out
+
+THEME_BADGE = {"dino": " DINO MODE ", "sheep": " SHEEP MODE "}   # topbar, next to the name
 
 # Actions of the main screen: inert while startup / interface picker / wizard are up.
 MAIN_ACTIONS = {
@@ -152,6 +154,8 @@ class GoatFiApp(App):
         Binding("x", "cancel_run", "Stop"),
         Binding("e", "export_info", "Export", show=False),
         Binding("q", "quit_app", "Quit"),
+        # themes (D / S / G) on every screen; not priority, so capitals typed into an Input stay there
+        *THEME_BINDINGS,
         # ctrl+c / ctrl+q quit through the same path (stop, release the interface, exit)
         Binding("ctrl+c", "quit_app", "Quit", show=False, priority=True),
         Binding("ctrl+q", "quit_app", "Quit", show=False, priority=True),
@@ -160,8 +164,9 @@ class GoatFiApp(App):
     def __init__(self, cfg: Config, backend: Backend, mock: bool = False, auto_all: bool = False,
                  skip_preflight_modal: bool = False, wizard: bool = False,
                  wizard_save_path: str = DEFAULT_SAVE_PATH, pick_iface: bool = False,
-                 try_others: int = 0) -> None:
+                 try_others: int = 0, creature: str = "goat") -> None:
         super().__init__()
+        self.creature = creature if creature in THEMES else "goat"   # goat | dino | sheep (D / S / G)
         self.pick_iface = pick_iface
         self.iface_ready = False
         self.wizard = wizard
@@ -256,6 +261,7 @@ class GoatFiApp(App):
 
     def on_mount(self) -> None:
         self.query_one("#goat").border_title = "🐐 the goat"
+        self.set_creature(self.creature)
         self.query_one("#pipeline").border_title = "steps"
         self.query_one("#card").border_title = "current target"
         self.query_one("#tabs").border_title = "survey"
@@ -318,7 +324,10 @@ class GoatFiApp(App):
 
     def _update_topbar(self) -> None:
         t = Text()
-        t.append(" 🐐 GoatFi ", style="bold #000000 on #ffd54f")
+        t.append(f" {creature(self.creature).emoji} GoatFi ", style=brand_style(self.creature))
+        if self.creature in THEME_BADGE:
+            t.append(" ")
+            t.append(THEME_BADGE[self.creature], style=brand_style(self.creature))
         t.append("  ")
         mode = ("MOCK", "bold #000000 on #b388ff") if self.mock else ("LIVE", "bold #ffffff on #d50000")
         t.append(f" {mode[0]} ", style=mode[1])
@@ -433,6 +442,23 @@ class GoatFiApp(App):
         if not self.ready.is_set() or any(isinstance(sc, (WizardScreen, IfaceScreen)) for sc in self.screen_stack):
             return False
         return True
+
+    # ── themes ──────────────────────────────────────────────────────────
+    def action_creature(self, name: str) -> None:
+        """D / S: dino / sheep mode, the same key again goes back to the goat. G: the goat."""
+        self.set_creature("goat" if name == self.creature else name)
+
+    def set_creature(self, name: str) -> None:
+        self.creature = name if name in THEMES else "goat"
+        for screen in self.screen_stack:          # main screen, interface picker, wizard, modals
+            for w in screen.query(GoatWidget):
+                w.set_theme(self.creature)
+            hook = getattr(screen, "apply_creature", None)     # screens re-word their titles
+            if callable(hook):
+                hook(self.creature)
+        for th in THEMES:
+            self.set_class(th == self.creature and th != "goat", f"-creature-{th}")
+        self._update_topbar()
 
     # ── logging ─────────────────────────────────────────────────────────
     def log_line(self, level: str, message: str) -> None:

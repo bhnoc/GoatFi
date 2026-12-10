@@ -1,4 +1,5 @@
-"""Goat quips. Picked at random per bucket, never the same one twice in a row."""
+"""Goat quips (plus the dino and sheep themes). Picked at random per bucket, never the same one
+twice in a row."""
 from __future__ import annotations
 
 import random
@@ -420,13 +421,561 @@ BUCKETS = {
     "setup": SETUP,
 }
 
+# ── dinosaur theme (D): a stegosaurus with a spiked tail (thagomizer) ──────
+DINO_IDLE = [
+    "RAWR. That's stegosaurus for 'hello'.",
+    "Sniffing the airwaves. Smells Jurassic.",
+    "Brain the size of a walnut. Wi-Fi knowledge: huge.",
+    "Press s and I'll go stomping.",
+    "Tap 'a' and watch me work. Rawr.",
+    "Waiting for orders, chief. Patient as a fossil.",
+    "These plates aren't decoration. They're antennas.",
+    "150 million years and still no 6 GHz in the swamp.",
+    "I could eat a fern right now. Or a router.",
+    "Thagomizer armed. Ceiling targeted.",
+    "Just a stegosaurus, vibing.",
+    "Who put all these APs up there? A pterodactyl?",
+    "Do APs dream of electric dinosaurs?",
+    "Beacons every 102.4 ms. Counting took me an epoch.",
+    "Standing by. Lumbering by.",
+    "Ready to stomp some packets.",
+    "Life, uh, finds a way. So does Wi-Fi.",
+    "Somebody hid an SSID. Prehistoric manners.",
+    "Clever girl... that channel plan.",
+    "Noise floor feels calm. Too calm.",
+    "Pondering the 6 GHz frontier. And meteors.",
+    "Four spikes on my tail and zero chill.",
+    "Feed me SSIDs! And ferns.",
+    "Ready when you are, mammal.",
+    "Judging your channel plan since the Jurassic.",
+    "Extinct? Me? I'm just offline.",
+    "Grazing on management frames. Herbivore, see.",
+    "Roaming? I roamed Pangaea.",
+    "Press G if you miss the goat.",
+]
+
+DINO_SCANNING = [
+    "Stomping across every channel...",
+    "Radar plates online.",
+    "Listening on every channel. With my plates.",
+    "Sweeping 2.4, 5 and 6. Slowly. Majestically.",
+    "Beacons! Beacons everywhere!",
+    "Probe request away! RAWR.",
+    "Collecting BSSIDs like fossils.",
+    "Who's out there? Say rawr.",
+    "Hop, hop, channel... stomp.",
+    "Sniff sniff... Aruba?",
+    "Sniff sniff... Cisco?",
+    "Digging for SSIDs. Paleontology, basically.",
+    "Excavating the spectrum...",
+    "Hold still, APs. My eyesight is Jurassic.",
+    "Mapping the herd.",
+    "Counting radios on my toes. All twenty of them.",
+    "DFS channels, don't be shy. I'm a herbivore.",
+    "Peeking at 6 GHz...",
+    "That RSSI is... a fossil.",
+    "Mesh backhaul? Smells like a tar pit.",
+    "Spectrum is looking primordial.",
+    "Plates tingling. Lots of radios here.",
+    "Almost done. In geological time.",
+    "Beep. Boop. Rawr.",
+]
+
+DINO_THINKING = [
+    "Signals go Brrrrrrrr! (Jurassic edition)",
+    "Plates charging... tiny brain thinking...",
+    "Walnut-sized brain, gigabit-sized dreams.",
+    "4-way handshake? I have 4 legs AND 4 spikes!",
+    "Associating... gently. Like a herbivore.",
+    "Pinning to that BSSID. No roaming across continents.",
+    "Nonces exchanged. Claws crossed.",
+    "Is the PSK yummy? Ferns taste better.",
+    "Asking DHCP for a snack.",
+    "ARP, ARP! Who has the gateway? RAWR?",
+    "Pinging the gateway... across the swamp...",
+    "Is 8.8.8.8 home? Or extinct?",
+    "Resolving google.com, stego-style.",
+    "Checking for captive portals. And meteors.",
+    "Thinking very hard. Smoke from the plates possible.",
+    "Using both brains for this one.",
+    "EAPOL frames flying! Like pterodactyls!",
+    "SAE dragonfly? Is that a dinosaur?",
+    "Calculating PTK... carry the 1... on my toes...",
+    "Talking to the ceiling. It's very far up.",
+    "Plates as antennas. It's science.",
+    "Sending arcs of pure dinosaur energy.",
+    "Hold on, my plates are buffering.",
+    "Retrying... dinos never give up. Well, once.",
+    "DORA the explorer-saurus.",
+    "Discover. Offer. Request. Ack! RAWR!",
+    "Small packets, big lizard.",
+]
+
+DINO_PASS = [
+    "Yummy Wifi! Better than ferns.",
+    "RAWR! All good!",
+    "Delicious packets. Jurassic quality.",
+    "Chomp chomp. Five fossils.",
+    "Clever girl. Clean link.",
+    "Low latency, high plates.",
+    "This AP survives the meteor.",
+    "Lease obtained. Species sustained.",
+    "Life found a way. So did my packets.",
+    "Approved by the Council of Saurians.",
+    "Tastes like the Cretaceous. In a good way.",
+    "Zero loss. Zero extinction.",
+    "Stomp of approval!",
+    "Green across the board. Like me.",
+    "Rawr-some. Next AP please.",
+    "That handshake was firm. Claw-firm.",
+    "Dino-mite Wi-Fi!",
+    "Signal strong, plates glowing.",
+    "Gateway said rawr back!",
+    "DNS resolved. Both brains happy.",
+    "Mmm... crunchy 6 GHz. Herbivore-approved.",
+    "Packets go in, rawrs come out.",
+    "No captive portal. Free range!",
+    "Ten out of ten, would cross Pangaea for it.",
+]
+
+DINO_WARN = [
+    "Meh... edible. Like a cycad.",
+    "Gateway's shy, but OK.",
+    "Works-ish. Like my front legs.",
+    "Not great, not extinct.",
+    "Yellow flag. Stego shrugs.",
+    "Internet yes, manners no.",
+    "Good, with an asterisk. And a fossil.",
+    "Passing grade. Barely. Unlike the dinosaurs.",
+    "It works, don't ask how.",
+    "Captive portal? Ugh, fine.",
+    "Some packets went extinct.",
+    "ICMP filtered? Mysterious as the asteroid.",
+    "Medium-rare Wi-Fi. Raptors would love it.",
+    "OK-ish. The stegosaurus is unconvinced.",
+    "Edible, not delicious.",
+    "It connects. It just sulks in the tar pit.",
+    "Look closer at this one later.",
+    "Hmm. Write that one down. On a stone tablet.",
+    "Mostly green, a bit yellow. Like a lizard.",
+    "Partial loss. Partial rawr.",
+    "Gateway is playing hard to get.",
+    "Kinda chewy. Like an old fern.",
+]
+
+DINO_FAIL = [
+    "RAAAWR! Extinction-level event.",
+    "RAAAWR! Off the ceiling you go.",
+    "RAAAWR! Thagomizer, engage!",
+    "RAAAWR! Tail, meet AP. AP, meet dumpster.",
+    "RAAAWR. This AP is going extinct.",
+    "RAAAWR! Meteor incoming. It's my tail.",
+    "RAAAWR! Welcome to Jurassic Fail.",
+    "RAAAWR! Clever girl? Not this one.",
+    "RAAAWR. Fossilize it.",
+    "RAAAWR! That's going in the tar pit.",
+    "RAAAWR! Spared no expense. Still broken.",
+    "RAAAWR! Life found a way. This AP didn't.",
+    "RAAAWR. Mass extinction, party of one.",
+    "RAAAWR! Tail-whip therapy.",
+    "RAAAWR! Into the bin, you Cretaceous relic.",
+    "RAAAWR! Hold onto your butts.",
+    "RAAAWR! Must go faster. Into the dumpster.",
+    "RAAAWR! Asteroid-grade failure.",
+    "RAAAWR. Zero stars. Zero survivors.",
+    "RAAAWR! Back to the Triassic with you.",
+    "RAAAWR. Somebody call IT. And a paleontologist.",
+    "RAAAWR! Swat!",
+    "RAAAWR. Dumpster fire. Volcanic, even.",
+    "RAAAWR! 150 million years of evolution for THIS?",
+]
+
+DINO_FAIL_BY_STEP = {
+    "scan": [
+        "Where'd it go? Extinct already. RAAAWR!",
+        "Ghost AP. Fossil record only. RAAAWR.",
+        "Vanished like the dinosaurs. RAAAWR!",
+    ],
+    "assoc": [
+        "Wrong PSK? RAAAWR!",
+        "Handshake fumbled. RAAAWR!",
+        "It won't even talk to me. RAAAWR.",
+        "Assoc rejected. Thagomizer time. RAAAWR!",
+    ],
+    "WRONG_KEY": [
+        "Wrong PSK? RAAAWR!",
+        "Bad password. Even my walnut brain knows. RAAAWR!",
+        "4-way handshake, 0-way success. RAAAWR.",
+    ],
+    "dhcp": [
+        "No IP for stego. RAAAWR.",
+        "DHCP ghosted me. RAAAWR!",
+        "DORA went extinct. RAAAWR.",
+    ],
+    "arp_gw": [
+        "Gateway who? RAAAWR!",
+        "ARP into the primordial void. RAAAWR.",
+    ],
+    "ping_gw": [
+        "Gateway won't answer. RAAAWR!",
+    ],
+    "ping_inet": [
+        "No internet. Back to the Stone Age. RAAAWR!",
+        "8.8.8.8 is extinct. RAAAWR.",
+        "Isla Nublar Wi-Fi. No way out. RAAAWR!",
+    ],
+    "dns": [
+        "DNS says who? RAAAWR!",
+        "It's always DNS. Since the Jurassic. RAAAWR!",
+        "Can't resolve. Can't even. RAAAWR.",
+    ],
+    "dns_dhcp": [
+        "DHCP DNS is fossilized. RAAAWR!",
+        "It's always DNS. RAAAWR!",
+    ],
+    "portal": [
+        "Captive portal?! Stegos don't click Accept. RAAAWR!",
+        "Walled garden? I'm a herbivore, let me in. RAAAWR!",
+        "Accept terms? I can't read. RAAAWR.",
+    ],
+}
+
+DINO_SETUP = [
+    "No config? No problem. Let's set up. RAWR.",
+    "Pick an SSID. Any SSID. Well, the right one.",
+    "I'll need the password. I promise not to eat it. Herbivore.",
+    "Which network are we stomping today?",
+    "Vendors! Pick the tasty ones.",
+    "OUIs are like fossil tags for APs.",
+    "Hidden SSIDs are off the menu.",
+    "802.1X? That needs EAP. I only have claws.",
+    "Type carefully. My brain is the size of a walnut.",
+    "Eight characters minimum. WPA2 rules, not dino rules.",
+    "Where are we standing? Name the spot.",
+    "Setup wizard, but make it Jurassic.",
+    "Space to pick, enter to go.",
+    "Esc goes back. Back to the Triassic.",
+    "Shall we? The ceiling awaits my tail.",
+    "Spared no expense on this setup wizard.",
+    "Press G if you miss the goat. S for sheep.",
+]
+
+DINO_DONE = [
+    "Run complete. Stego tired.",
+    "All APs tasted. Report's ready.",
+    "That's a wrap! Check the Results tab.",
+    "Done! Somebody owes me ferns.",
+    "Finished. My plates need a rest.",
+    "Survey complete. RAWR!",
+    "Walk to the next room and press s. I'll lumber after you.",
+    "Run done. Dumpster status: see below.",
+    "Mission accomplished. Meteor avoided.",
+    "Done stomping. Next location?",
+    "Report filed. On a stone tablet.",
+    "All tested. Time to fossilize for a bit.",
+    "Tested every radio. Proud stegosaurus.",
+    "Another venue conquered. Pangaea next.",
+    "Not bad for a walnut-sized brain.",
+    "Results are in. The fossil record is updated.",
+    "Run over. Ferns now?",
+    "Done, and only slightly extinct.",
+    "Finished. CSV and JSONL saved.",
+    "Survey wrapped. Nap in the swamp.",
+    "That's every target. RAWR!",
+    "Run finished. Press l to move on. I'll follow. Slowly.",
+]
+
+DINO_BUCKETS = {
+    "idle": DINO_IDLE,
+    "scanning": DINO_SCANNING,
+    "thinking": DINO_THINKING,
+    "pass": DINO_PASS,
+    "warn": DINO_WARN,
+    "fail": DINO_FAIL,
+    "done": DINO_DONE,
+    "setup": DINO_SETUP,
+}
+
+# ── sheep theme (S): a sheep called l34n (it says so on the tag) ───────────
+SHEEP_IDLE = [
+    "Ewe got Wi-Fi? Let's find out.",
+    "Baa. That means 'ready'.",
+    "Shear brilliance, standing by.",
+    "Press s and I'll go sniffing. Ewe'll see.",
+    "It says l34n on my tag. Lean, mean, testing machine.",
+    "Wool you press 'a'? I'm ready.",
+    "Grazing on management frames.",
+    "Just a sheep, vibing.",
+    "I'm not a follower. I lead the flock.",
+    "Do APs dream of electric sheep? Yes. Me.",
+    "Beacons every 102.4 ms. I counted. Then fell asleep.",
+    "Feed me SSIDs! And clover.",
+    "Is that a mesh? Looks... knitted.",
+    "Woolly thinking about channel 6.",
+    "Somebody hid an SSID. Ewe-nbelievable.",
+    "Ready to headbutt some packets. Gently.",
+    "Ram-dom thought: why is everything on 2.4 GHz?",
+    "No packets were harmed. Yet.",
+    "Ready when ewe are.",
+    "This venue smells like RF. And grass.",
+    "Wool-come to the survey.",
+    "Baa-sically ready.",
+    "Counting BSSIDs instead of myself.",
+    "Quietly judging your channel plan. Fluffily.",
+    "Press G if you miss the goat.",
+]
+
+SHEEP_SCANNING = [
+    "Sniffing the airwaves... baa...",
+    "Rounding up the BSSIDs.",
+    "Herding beacons...",
+    "Listening on every channel with fluffy ears.",
+    "Sweeping 2.4, 5 and 6...",
+    "Beacons! A whole flock of them!",
+    "Probe request away! Baa!",
+    "Collecting BSSIDs like burrs in my wool.",
+    "Who's out there? Say baa.",
+    "Hop, hop, channel hop. Lamb style.",
+    "Sniff sniff... Aruba?",
+    "Sniff sniff... Cisco?",
+    "Counting radios... 1, 2, zzz...",
+    "Mapping the flock.",
+    "DFS channels, don't be shy. I'm just a sheep.",
+    "Peeking at 6 GHz...",
+    "Picking the strongest BSSIDs. Survival of the fluffiest.",
+    "Grabbing AP names from the IEs.",
+    "This is my radar face. Fluffy, isn't it?",
+    "Beep. Boop. Baa.",
+    "Spectrum is looking woolly.",
+    "Almost done. Ewe never know.",
+]
+
+SHEEP_THINKING = [
+    "Signals go Brrrrrrrr! (fluffy edition)",
+    "Big brain handshake time. Wool-sized brain.",
+    "4-way handshake? I have 4 hooves!",
+    "Hmm... let me mull it over. Mutton to it.",
+    "Associating... gently.",
+    "Pinning to that BSSID. Not following the flock.",
+    "Nonces exchanged. Hooves crossed.",
+    "Is the PSK yummy? Let's taste.",
+    "Asking DHCP for a snack.",
+    "ARP, ARP! Who has the gateway? Baa?",
+    "Pinging the gateway... hello? Baa?",
+    "Is 8.8.8.8 home?",
+    "Resolving google.com, sheep-style.",
+    "Checking for captive portals. And sheepdogs.",
+    "Thinking very hard. Wool smouldering.",
+    "Hoof to temple. Genius at work.",
+    "Bleating in 802.11.",
+    "DORA the explorer sheep.",
+    "Discover. Offer. Request. Ack! Baa!",
+    "Sending arcs of pure sheep energy.",
+    "Hold on, my fleece is buffering.",
+    "Calibrating l34n antenna...",
+    "Spinning a yarn with the AP.",
+    "Knitting a link together...",
+]
+
+SHEEP_PASS = [
+    "Ewe got Wi-Fi!",
+    "Shear brilliance!",
+    "Yummy Wifi! Baa!",
+    "BAAA! All good!",
+    "Chomp chomp. Five clovers.",
+    "Wool done, AP.",
+    "Lease obtained. Fleece sustained.",
+    "Clean link. Happy sheep.",
+    "Low latency, high hooves.",
+    "Smooth as fresh-shorn wool.",
+    "Packets: chewed and approved.",
+    "Wi-Fi so good I'm jumping fences.",
+    "I'd graze here again.",
+    "Green across the board! Like a meadow.",
+    "Mmm, tastes like WPA3.",
+    "Hoof-five, AP!",
+    "All steps PASS. l34n pleased.",
+    "Approved by the Flock Council.",
+    "Ewe-reka! It works!",
+    "Baa-rilliant connection.",
+    "No captive portal. Free range!",
+    "Ram-arkable.",
+    "Signal strong, wool fluffy.",
+    "Lamb-tastic.",
+]
+
+SHEEP_WARN = [
+    "Meh... edible.",
+    "Gateway's shy, but OK.",
+    "Works-ish. Like a sheepdog in training.",
+    "Not great, not terrible. Not baa-d.",
+    "Yellow flag. Sheep shrugs.",
+    "Internet yes, manners no.",
+    "Captive portal? Ugh, fine.",
+    "Good, with an asterisk. A woolly one.",
+    "Edible, not delicious.",
+    "Some packets got lost. Like sheep do.",
+    "ICMP filtered? Pulling the wool over my eyes.",
+    "Fine. Probably. Ewe decide.",
+    "Look closer at this one later.",
+    "Kinda chewy.",
+    "Like hay that sat in the rain.",
+    "Working, but side-eyeing it.",
+    "OK-ish. The sheep is unconvinced.",
+    "A bit of a black sheep, this one.",
+    "Mostly green, a bit yellow.",
+    "Wool give it a pass. Barely.",
+]
+
+SHEEP_FAIL = [
+    "BAAAAAaaaad!",
+    "BAAAAAaaaad AP!",
+    "BAAAAAaaaad. Into the bin.",
+    "BAAAAAaaaad. Ewe're fired.",
+    "BAAAAAaaaad. Not shear-worthy.",
+    "BAAAAAaaaad! Black sheep of the ceiling.",
+    "BAAAAAaaaad. Off the ceiling you go.",
+    "BAAAAAaaaad! Who installed this? A wolf?",
+    "BAAAAAaaaad. l34n says no.",
+    "BAAAAAaaaad. Ewe had one job.",
+    "BAAAAAaaaad. Mutton to see here.",
+    "BAAAAAaaaad! Wool you please work?!",
+    "BAAAAAaaaad. Dumpster, catch!",
+    "BAAAAAaaaad. Ram it in the bin.",
+    "BAAAAAaaaad. I'm telling the shepherd.",
+    "BAAAAAaaaad! Zero stars. Zero clovers.",
+    "BAAAAAaaaad. Fleeced again.",
+    "BAAAAAaaaad. Somebody call IT. Or a sheepdog.",
+    "BAAAAAaaaad! Headbutt incoming.",
+    "BAAAAAaaaad. Lamb-entable.",
+    "BAAAAAaaaad. Return to sender.",
+    "BAAAAAaaaad. Ewe-seless.",
+    "BAAAAAaaaad! The flock rejects you.",
+    "BAAAAAaaaad. Splat.",
+]
+
+SHEEP_FAIL_BY_STEP = {
+    "scan": [
+        "Where'd it go? Lost sheep. BAAAAAaaaad!",
+        "Ghost AP. BAAAAAaaaad.",
+        "Wandered off the air. BAAAAAaaaad!",
+    ],
+    "assoc": [
+        "Wrong PSK? BAAAAAaaaad!",
+        "Handshake fumbled. BAAAAAaaaad!",
+        "It won't even talk to ewe. BAAAAAaaaad.",
+        "Assoc rejected. BAAAAAaaaad AP!",
+    ],
+    "WRONG_KEY": [
+        "Wrong PSK? BAAAAAaaaad!",
+        "Bad password. Pulled the wool over my eyes. BAAAAAaaaad!",
+        "4-way handshake, 0-way success. BAAAAAaaaad.",
+    ],
+    "dhcp": [
+        "No IP for sheep. BAAAAAaaaad.",
+        "DHCP ghosted me. BAAAAAaaaad!",
+        "DORA never came home. BAAAAAaaaad.",
+    ],
+    "arp_gw": [
+        "Gateway who? BAAAAAaaaad!",
+        "ARP into the void. BAAAAAaaaad.",
+    ],
+    "ping_gw": [
+        "Gateway won't answer. BAAAAAaaaad!",
+    ],
+    "ping_inet": [
+        "No internet. BAAAAAaaaad!",
+        "8.8.8.8 is unreachable. BAAAAAaaaad.",
+        "Island Wi-Fi. BAAAAAaaaad!",
+    ],
+    "dns": [
+        "DNS says who? BAAAAAaaaad!",
+        "Can't resolve. Can't even. BAAAAAaaaad.",
+        "It's always DNS. BAAAAAaaaad!",
+    ],
+    "dns_dhcp": [
+        "DHCP DNS is broken. BAAAAAaaaad!",
+        "It's always DNS. BAAAAAaaaad!",
+    ],
+    "portal": [
+        "Captive portal?! BAAAAAaaaad!",
+        "Accept terms? Sheep don't read. BAAAAAaaaad.",
+        "Walled garden. No grazing. BAAAAAaaaad!",
+    ],
+}
+
+SHEEP_SETUP = [
+    "No config? No problem. Let's set up. Baa.",
+    "Pick an SSID. Any SSID. Don't just follow the flock.",
+    "I'll need the password. I promise not to eat it.",
+    "Which pasture are we grazing today?",
+    "One SSID, many APs. A whole flock.",
+    "Vendors! Pick the tasty ones.",
+    "OUIs are like ear tags for APs. Mine says l34n.",
+    "Hidden SSIDs are off the menu.",
+    "802.1X? That needs EAP. I only have hooves.",
+    "Type carefully. I can't read over your shoulder.",
+    "Don't worry, the PSK stays in memory. Not in my wool.",
+    "Where are we standing? Name the spot.",
+    "Setup wizard, but make it fluffy.",
+    "Space to pick, enter to go.",
+    "Esc goes back. Sheep can do that.",
+    "Shall we? The ceiling awaits.",
+    "Press D for dinosaurs. G for the goat. I'll wait.",
+]
+
+SHEEP_DONE = [
+    "Run complete. Sheep sleepy. Counting humans.",
+    "All APs tasted. Report's ready.",
+    "That's a wrap! Check the Results tab.",
+    "Done! Somebody owes me clover.",
+    "Finished. My wool needs a rest.",
+    "Survey complete. BAAA!",
+    "Walk to the next room and press s. I'll follow. Sheep do that.",
+    "Results saved. Fleece saved.",
+    "Run done. Dumpster status: see below.",
+    "Done chewing. Next pasture?",
+    "Report filed. Hooves up.",
+    "All tested. Time for a nap. Don't count me.",
+    "Tested every radio. l34n out.",
+    "Another venue conquered. Shear dedication.",
+    "Not bad for a sheep.",
+    "Run over. Snacks now?",
+    "All done. Bleat if you need me.",
+    "Finished! The flock is accounted for.",
+    "Session complete. Excellent grazing.",
+    "Done. Ewe're welcome.",
+    "Finished. CSV and JSONL saved.",
+    "Survey wrapped. Hay break.",
+]
+
+SHEEP_BUCKETS = {
+    "idle": SHEEP_IDLE,
+    "scanning": SHEEP_SCANNING,
+    "thinking": SHEEP_THINKING,
+    "pass": SHEEP_PASS,
+    "warn": SHEEP_WARN,
+    "fail": SHEEP_FAIL,
+    "done": SHEEP_DONE,
+    "setup": SHEEP_SETUP,
+}
+
+# theme -> (buckets, fail pool, step-specific fail roasts). Goat is the default.
+THEME_QUIPS = {
+    "goat": (BUCKETS, FAIL, FAIL_BY_STEP),
+    "dino": (DINO_BUCKETS, DINO_FAIL, DINO_FAIL_BY_STEP),
+    "sheep": (SHEEP_BUCKETS, SHEEP_FAIL, SHEEP_FAIL_BY_STEP),
+}
+
 
 class QuipPicker:
-    """Random quip per bucket, never repeating the previous pick (globally or per bucket)."""
+    """Random quip per bucket, never repeating the previous pick (globally or per bucket).
+    `theme` (goat | dino | sheep) picks whose voice the quips are in."""
 
-    def __init__(self, seed: Optional[int] = None) -> None:
+    def __init__(self, seed: Optional[int] = None, theme: str = "goat") -> None:
         self._rng = random.Random(seed)
         self._last: Optional[str] = None
+        self.theme = theme
 
     def _choose(self, pool: list[str]) -> str:
         if not pool:
@@ -436,17 +985,22 @@ class QuipPicker:
         self._last = q
         return q
 
+    def _pools(self) -> tuple[dict[str, list[str]], list[str], dict[str, list[str]]]:
+        return THEME_QUIPS.get(self.theme) or THEME_QUIPS["goat"]
+
     def pick(self, bucket: str) -> str:
-        return self._choose(BUCKETS.get(bucket, IDLE))
+        pool = self._pools()[0].get(bucket)
+        return self._choose(pool if pool is not None else BUCKETS.get(bucket, IDLE))
 
     def fail(self, step: Optional[str] = None, detail: str = "") -> str:
         """Fail quip; ~60% step-specific roast when the step/detail is known."""
+        _, fail_pool, by_step = self._pools()
         pool: list[str] = []
-        key_detail = next((k for k in FAIL_BY_STEP if k.isupper() and k in (detail or "")), None)
+        key_detail = next((k for k in by_step if k.isupper() and k in (detail or "")), None)
         if key_detail:
-            pool = FAIL_BY_STEP[key_detail]
-        elif step and step in FAIL_BY_STEP:
-            pool = FAIL_BY_STEP[step]
+            pool = by_step[key_detail]
+        elif step and step in by_step:
+            pool = by_step[step]
         if pool and self._rng.random() < 0.6:
             return self._choose(pool)
-        return self._choose(FAIL)
+        return self._choose(fail_pool)

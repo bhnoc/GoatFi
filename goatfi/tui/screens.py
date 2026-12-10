@@ -9,12 +9,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label, Static
 
 from goatfi.backend.base import PreflightIssue
+from goatfi.tui.goat import THEME_BINDINGS, app_theme, creature
 
 
 class PreflightScreen(ModalScreen[bool]):
     """Lists preflight issues. Dismisses True = continue, False = quit."""
 
-    BINDINGS = [Binding("escape,q", "quit_app", "Quit")]
+    BINDINGS = [Binding("escape,q", "quit_app", "Quit"), *THEME_BINDINGS]
 
     def __init__(self, issues: list[PreflightIssue], allow_continue: bool) -> None:
         super().__init__()
@@ -23,7 +24,7 @@ class PreflightScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="preflight-box", classes="modal-box"):
-            yield Label("🐐  Preflight found problems", classes="modal-title")
+            yield Label(self._title(app_theme(self)), id="preflight-title", classes="modal-title")
             with VerticalScroll(id="preflight-list"):
                 for iss in self.issues:
                     t = Text()
@@ -43,6 +44,13 @@ class PreflightScreen(ModalScreen[bool]):
                     yield Button("Continue anyway", id="continue", variant="warning")
                 yield Button("Quit", id="quit", variant="error")
 
+    @staticmethod
+    def _title(theme: str) -> str:
+        return f"{creature(theme).emoji}  Preflight found problems"
+
+    def apply_creature(self, theme: str) -> None:
+        self.query_one("#preflight-title", Label).update(self._title(theme))
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         self.dismiss(event.button.id == "continue")
 
@@ -51,7 +59,7 @@ class PreflightScreen(ModalScreen[bool]):
 
 
 class LocationScreen(ModalScreen[str | None]):
-    BINDINGS = [Binding("escape", "cancel", "Cancel")]
+    BINDINGS = [Binding("escape", "cancel", "Cancel"), *THEME_BINDINGS]
 
     def __init__(self, current: str) -> None:
         super().__init__()
@@ -59,9 +67,16 @@ class LocationScreen(ModalScreen[str | None]):
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="modal-box", id="location-box"):
-            yield Label("📍  Where is the goat standing?", classes="modal-title")
+            yield Label(self._title(app_theme(self)), id="location-title", classes="modal-title")
             yield Input(value=self.current, placeholder="e.g. Hall B / Floor 2 / Room 214", id="location-input")
             yield Static("Enter to save · Esc to cancel", classes="modal-hint")
+
+    @staticmethod
+    def _title(theme: str) -> str:
+        return f"📍  Where is the {creature(theme).name} standing?"
+
+    def apply_creature(self, theme: str) -> None:
+        self.query_one("#location-title", Label).update(self._title(theme))
 
     def on_mount(self) -> None:
         self.query_one(Input).focus()
@@ -74,7 +89,7 @@ class LocationScreen(ModalScreen[str | None]):
 
 
 class ConfirmScreen(ModalScreen[bool]):
-    BINDINGS = [Binding("escape,n", "no", "No"), Binding("y", "yes", "Yes")]
+    BINDINGS = [Binding("escape,n", "no", "No"), Binding("y", "yes", "Yes"), *THEME_BINDINGS]
 
     def __init__(self, question: str) -> None:
         super().__init__()

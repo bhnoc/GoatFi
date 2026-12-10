@@ -479,3 +479,24 @@ Input:focus {
     min-width: 10;
     width: auto;
 }
+
+/* themes: D = stegosaurus, S = sheep (the app gets -creature-dino / -creature-sheep) */
+.-creature-dino #goat {
+    border: round #9ccc65 70%;
+    border-title-color: #c5e1a5;
+}
+
+.-creature-dino #wiz-goat, .-creature-dino #if-goat {
+    border: round #9ccc65 50%;
+    border-title-color: #c5e1a5;
+}
+
+.-creature-sheep #goat {
+    border: round #eceff1 60%;
+    border-title-color: #ffffff;
+}
+
+.-creature-sheep #wiz-goat, .-creature-sheep #if-goat {
+    border: round #eceff1 50%;
+    border-title-color: #ffffff;
+}

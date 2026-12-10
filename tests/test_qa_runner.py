@@ -116,13 +116,13 @@ def test_runner01_unexpected_exception_in_target_does_not_kill_run():
     assert any(isinstance(e, RunFinished) for e in evs)
 
 
-def test_runner02_both_dns_failed_with_warn_config_skips_http_portal():
+def test_runner02_both_dns_failed_with_warn_config_skips_http():
     be = Fake(**{"dns:9.9.9.9": ProbeOutcome(False, "timeout"), "dns:1.1.1.1": ProbeOutcome(False, "timeout")})
     res, _, _ = go(be, cfg(dhcp_dns_fail_is_warn=True))
     r = res[0]
     assert r.steps[StepId.HTTP].status == StepStatus.SKIP
-    assert r.steps[StepId.PORTAL].status == StepStatus.SKIP
-    assert "http" not in be.calls and "portal" not in be.calls
+    assert r.steps[StepId.PORTAL].status == StepStatus.PASS     # the portal check runs before DNS now
+    assert "http" not in be.calls
 
 
 def test_runner02_dhcp_dns_ok_dns_fail_still_runs_http():
@@ -136,7 +136,7 @@ def test_runner04_skip_after_fail_keeps_bad():
 
     def hook(r):
         be.over["http"] = lambda: (r.skip_current(), OK)[1]
-        # skip is observed at the next _guarded call (portal)
+        # the skip interrupts the HTTP step itself (the last step)
     res, _, _ = go(be, cfg(), runner_hook=hook)
     r = res[0]
     assert r.steps[StepId.DNS_DHCP].status == StepStatus.FAIL

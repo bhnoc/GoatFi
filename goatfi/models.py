@@ -78,12 +78,12 @@ class StepId(str, enum.Enum):
     DNS_DHCP = "dns_dhcp"    # resolve via DHCP-provided DNS (runs first)
     DNS = "dns"              # dig @1.1.1.1 google.com
     HTTP = "http"            # GET cfg.http_url, expect 200 OK
-    PORTAL = "portal"        # optional: HTTP 204 captive portal probe
+    PORTAL = "portal"        # captive portal check; clicks through a simple "Accept" page
 
 
 STEP_ORDER: list[StepId] = [
-    StepId.SCAN, StepId.ASSOC, StepId.DHCP, StepId.ARP_GW, StepId.PING_GW,
-    StepId.PING_INET, StepId.DNS_DHCP, StepId.DNS, StepId.HTTP, StepId.PORTAL,
+    StepId.SCAN, StepId.ASSOC, StepId.DHCP, StepId.ARP_GW, StepId.PING_GW, StepId.PORTAL,
+    StepId.PING_INET, StepId.DNS_DHCP, StepId.DNS, StepId.HTTP,
 ]
 
 STEP_LABELS: dict[StepId, str] = {

@@ -5,6 +5,7 @@ networks:                      # one SSID across many APs is the common case; li
     psk: "correct-horse-battery"
   # - ssid: "ConfCenter-Staff"
   #   psk: "another-secret"
+  # - ssid: "ConfCenter-Guest"   # open network: leave out psk. GoatFi clicks through a simple captive portal
 # creds_csv: examples/creds.example.csv   # ssid,psk CSV; replaces `networks` (path relative to this file)
 mode: survey                   # survey: every AP (one per AP/band) | nearest: strongest AP per SSID
 rescan_every: 3                # walk mode: rescan after this many targets (0 = never)
@@ -23,9 +24,11 @@ http_url: http://www.google.com/
 ping_count: 2                  # pings per ping step: 0 replies = FAIL, some lost = warning
 ping_interval_s: 0.5
 ping_wait_s: 1.0               # wait per reply; a dead target costs ~1.5 s
-test_portal: true              # captive-portal probe (warning only)
+test_portal: true              # look for a captive portal (after Ping GW, before the internet tests)
+portal_auto_accept: true       # click through a portal page with one obvious accept/continue button
+portal_login_is_warn: true     # portal GoatFi can't get past (login, email form): true = GOOD*, false = BAD
 retries: 1                     # extra attempts for assoc/DHCP/DNS (pings/ARP only retry on tool errors)
-randomize_mac: false
+randomize_mac: false           # true: fresh MAC per AP, so every AP shows you its portal
 location: ""                   # can also be changed live in the TUI
 output_dir: ./goatfi-results
 dhcp_client: auto              # auto | dhcpcd | dhclient | udhcpc
@@ -35,4 +38,4 @@ timeouts:
   arp_s: 2
   ping_s: 3                    # hard cap per ping step
   dns_s: 4
-  portal_s: 6                  # also used for the HTTP step
+  portal_s: 6                  # per request in the portal check; also the HTTP step

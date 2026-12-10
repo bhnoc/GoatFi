@@ -16,7 +16,7 @@ from textual.screen import ModalScreen, Screen
 from textual.widgets import Button, DataTable, Footer, Label, Static
 
 from goatfi.backend.base import TakeoverStep, WifiIface
-from goatfi.tui.goat import GoatWidget
+from goatfi.tui.goat import THEME_BINDINGS, GoatWidget, app_theme, brand_style, creature, retitle
 from goatfi.tui.widgets import band_text
 
 
@@ -56,7 +56,7 @@ def bands_text(w: WifiIface) -> Text:
 class TakeoverConfirmScreen(ModalScreen[bool]):
     """Lists exactly what take_over will run, and what release will undo on exit."""
 
-    BINDINGS = [Binding("escape,n", "no", "Back"), Binding("y", "yes", "Take over")]
+    BINDINGS = [Binding("escape,n", "no", "Back"), Binding("y", "yes", "Take over"), *THEME_BINDINGS]
 
     def __init__(self, iface: str, steps: list[TakeoverStep]) -> None:
         super().__init__()
@@ -65,7 +65,7 @@ class TakeoverConfirmScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="modal-box", id="takeover-box"):
-            yield Label(f"🐐  Take over {self.iface}?", classes="modal-title")
+            yield Label(self._title(app_theme(self)), id="takeover-title", classes="modal-title")
             with VerticalScroll(id="takeover-list"):
                 for st in self.steps:
                     t = Text()
@@ -84,6 +84,12 @@ class TakeoverConfirmScreen(ModalScreen[bool]):
             with Horizontal(classes="modal-buttons"):
                 yield Button("‹ Back (n)", id="no")
                 yield Button("Take over (y)", id="yes", variant="warning")
+
+    def _title(self, theme: str) -> str:
+        return f"{creature(theme).emoji}  Take over {self.iface}?"
+
+    def apply_creature(self, theme: str) -> None:
+        self.query_one("#takeover-title", Label).update(self._title(theme))
 
     def on_mount(self) -> None:
         self.query_one("#yes", Button).focus()
@@ -128,16 +134,19 @@ class IfaceScreen(Screen[Optional[tuple[str, list[TakeoverStep]]]]):
                 yield Static(id="if-steplist")
         yield Footer()
 
-    def on_mount(self) -> None:
-        goat = self.query_one("#if-goat", GoatWidget)
-        goat.quip_bucket = "setup"
-        goat.border_title = "🐐 setup"
-        self.query_one("#if-main").border_title = "pick your Wi-Fi interface"
+    def apply_creature(self, theme: str) -> None:
         t = Text()
-        t.append(" 🐐 GoatFi ", style="bold #000000 on #ffd54f")
+        t.append(f" {creature(theme).emoji} GoatFi ", style=brand_style(theme))
         t.append("  step 0  ", style="#9e9e9e")
         t.append("Wi-Fi interface", style="bold #40c4ff")
         self.query_one("#if-topbar", Static).update(t)
+
+    def on_mount(self) -> None:
+        goat = self.query_one("#if-goat", GoatWidget)
+        goat.quip_bucket = "setup"
+        goat.border_title = retitle("🐐 setup", app_theme(self))
+        self.query_one("#if-main").border_title = "pick your Wi-Fi interface"
+        self.apply_creature(app_theme(self))
         sl = Text()
         sl.append(" ▶ Interface\n", style="bold #ffd54f")
         for name in ("Preflight", "SSID", "Vendors / OUIs", "PSK", "Run"):

@@ -16,7 +16,11 @@ from typing import Optional
 
 import copy
 
-from goatfi.backend.base import Backend, Lease, PreflightIssue, ProbeOutcome, TakeoverStep, WifiIface
+from urllib.parse import parse_qsl, urlsplit
+
+from goatfi.backend.base import (
+    Backend, HttpResponse, Lease, PreflightIssue, ProbeOutcome, TakeoverStep, WifiIface,
+)
 from goatfi.config import Config
 from goatfi.models import Band, Credential, ScanResult, Security
 
@@ -29,7 +33,9 @@ ARP_FAIL = "ARP_FAIL"
 GW_ICMP_DROP = "GW_ICMP_DROP"
 NO_INTERNET = "NO_INTERNET"
 DNS_FAIL = "DNS_FAIL"            # venue (DHCP-provided) DNS broken; 1.1.1.1 still works
-CAPTIVE_PORTAL = "CAPTIVE_PORTAL"
+CAPTIVE_PORTAL = "CAPTIVE_PORTAL"   # login portal (email + password): GoatFi must not get past it
+
+PORTAL_HOST = "portal.confcenter.example"
 
 # real vendor IE OUIs (what identify() looks for in vendor-specific IEs)
 _IE = {
@@ -119,6 +125,8 @@ class MockBackend(Backend):
         self.iface = cfg.iface
         self.rng = random.Random(seed)
         self._ssids = [c.ssid for c in cfg.networks] or ["ConfCenter"]
+        self._open_ssids = {c.ssid for c in cfg.networks if not c.psk}   # blank PSK = open guest network
+        self._authorized: set[tuple[str, str]] = set()   # (ssid, client MAC) let through a portal
         self._radios: list[tuple[ScanResult, _AP]] = []
         self._by_bssid: dict[str, tuple[ScanResult, _AP]] = {}
         self._assoc: Optional[tuple[ScanResult, _AP]] = None
@@ -143,12 +151,16 @@ class MockBackend(Backend):
                 bands.append((Band.GHZ_6, ap.ch6, 160))
             for r, (band, ch, width) in enumerate(bands):
                 for w, ssid in enumerate(ssids):
+                    if ssid in self._open_ssids and band == Band.GHZ_6:
+                        continue                    # 6 GHz has no open networks (OWE only)
                     b = list(base)
                     b[5] = base[5] + r * 0x10 + w
                     if ap.la_bssids:
                         b[0] |= 0x02
                     if ssid == ENTERPRISE_SSID:
                         sec = Security.ENTERPRISE
+                    elif ssid in self._open_ssids:
+                        sec = Security.OPEN
                     elif band == Band.GHZ_6:
                         sec = Security.WPA3_SAE
                     elif i % 4 == 2:
@@ -333,7 +345,7 @@ class MockBackend(Backend):
             return ProbeOutcome(False, "network unreachable", error=True)
         mode = self._mode()
         is_gw = ip == self._lease.gateway
-        if (is_gw and mode == GW_ICMP_DROP) or (not is_gw and mode == NO_INTERNET):
+        if (is_gw and mode == GW_ICMP_DROP) or (not is_gw and (mode == NO_INTERNET or self._captive())):
             # like `ping -c N -i I -W W`: last request after (N-1)*I, then wait W for it
             await self._wait(min(timeout_s, max(0, count - 1) * interval_s + wait_s))
             return ProbeOutcome(False, f"0/{count} replies (100% loss)")
@@ -344,7 +356,8 @@ class MockBackend(Backend):
     async def dns_query(self, name: str, server: str, timeout_s: float) -> ProbeOutcome:
         mode = self._mode()
         venue_dns = self._lease is not None and server in self._lease.dns_servers
-        if self._lease is None or mode == NO_INTERNET or (mode == DNS_FAIL and venue_dns):
+        if self._lease is None or mode == NO_INTERNET or (mode == DNS_FAIL and venue_dns) or \
+                (self._captive() and not venue_dns):
             await self._wait(timeout_s)
             return ProbeOutcome(False, f"@{server}: timeout")
         d = await self._delay(0.1, 1.5)
@@ -357,9 +370,8 @@ class MockBackend(Backend):
             await self._wait(timeout_s)
             return ProbeOutcome(False, "no HTTP response (curl rc 28)")
         d = await self._delay(0.05, 0.6)
-        if mode == CAPTIVE_PORTAL:
-            return ProbeOutcome(False, f"302 redirect → https://portal.confcenter.example/login?ap=43 "
-                                       f"{d * 1000:.0f}ms")
+        if self._captive():
+            return ProbeOutcome(False, f"302 redirect → {self._portal_entry()} {d * 1000:.0f}ms")
         return ProbeOutcome(True, f"200 {d * 1000:.0f}ms", rtt_ms=d * 1000)
 
     async def portal_probe(self, timeout_s: float) -> ProbeOutcome:
@@ -368,9 +380,67 @@ class MockBackend(Backend):
             await self._wait(timeout_s)
             return ProbeOutcome(False, "no HTTP response (curl rc 28)")
         d = await self._delay(0.1, 1.5)
-        if mode == CAPTIVE_PORTAL:
-            return ProbeOutcome(False, "captive portal → https://portal.confcenter.example/login?ap=43")
+        if self._captive():
+            return ProbeOutcome(False, f"captive portal → {self._portal_entry()}")
         return ProbeOutcome(True, f"204 {d * 1000:.0f}ms", rtt_ms=d * 1000)
+
+    # ---------------------------------------------------------------- captive portals
+    def _portal_kind(self) -> Optional[str]:
+        """login: needs email+password (EXEC-LOUNGE). click: guest splash + terms (open SSIDs)."""
+        if self._assoc is None:
+            return None
+        sr, ap = self._assoc
+        if ap.mode == CAPTIVE_PORTAL:
+            return "login"
+        if sr.security == Security.OPEN and ap.mode not in (NO_INTERNET,):
+            return "click"
+        return None
+
+    def _captive(self) -> bool:
+        kind = self._portal_kind()
+        return kind is not None and (self._assoc[0].ssid, self._mac) not in self._authorized
+
+    def _portal_entry(self) -> str:
+        ap = self._assoc[1] if self._assoc else None
+        tag = (ap.name or "ap") if ap else "ap"
+        if self._portal_kind() == "login":
+            return f"https://{PORTAL_HOST}/login?ap={tag}"
+        return f"http://{PORTAL_HOST}/splash?ap={tag}"
+
+    supports_http_fetch = True
+
+    async def http_fetch(self, method: str, url: str, data, timeout_s: float) -> HttpResponse:
+        """A tiny fake web: the connectivity check, a guest portal and a login portal."""
+        if self._lease is None or self._mode() == NO_INTERNET:
+            await self._wait(timeout_s)
+            return HttpResponse(0, url, error="timeout")
+        d = await self._delay(0.05, 0.3)
+        ms = d * 1000
+        u = urlsplit(url)
+        html = "text/html; charset=utf-8"
+        if not self._captive():
+            if u.path.endswith("generate_204"):
+                return HttpResponse(204, url, elapsed_ms=ms)
+            return HttpResponse(200, url, content_type=html, body="<html><body>You're online.</body></html>",
+                                elapsed_ms=ms)
+        if u.hostname != PORTAL_HOST:
+            return HttpResponse(302, url, location=self._portal_entry(), elapsed_ms=ms)
+        ssid = self._assoc[0].ssid
+        if u.path == "/login":
+            return HttpResponse(200, url, content_type=html, elapsed_ms=ms, body=_LOGIN_PAGE)
+        if u.path == "/splash":
+            return HttpResponse(200, url, content_type=html, elapsed_ms=ms,
+                                body=_SPLASH_PAGE.replace("{ssid}", ssid))
+        if u.path == "/terms":
+            return HttpResponse(200, url, content_type=html, elapsed_ms=ms, body=_TERMS_PAGE)
+        if u.path == "/accept" and method.upper() == "POST":
+            form = dict(data or [])
+            if form.get("tos") == "yes" and form.get("token") == "c0ffee":
+                self._authorized.add((ssid, self._mac))
+                return HttpResponse(302, url, location="http://www.confcenter.example/welcome", elapsed_ms=ms)
+            return HttpResponse(200, url, content_type=html, elapsed_ms=ms,
+                                body=_TERMS_PAGE.replace("<h1>", "<p class=err>Please accept the terms.</p><h1>"))
+        return HttpResponse(404, url, content_type=html, body="<html>not found</html>", elapsed_ms=ms)
 
     async def teardown(self) -> None:
         self._assoc = None
@@ -379,3 +449,27 @@ class MockBackend(Backend):
 
     async def client_mac(self) -> Optional[str]:
         return self._mac
+
+
+_SPLASH_PAGE = """<!doctype html><html><head><title>Welcome</title></head><body>
+<h1>Welcome to {ssid}</h1><p>Free Wi-Fi for conference guests.</p>
+<a class="btn" href="/terms">Get online</a>
+<footer><a href="/privacy">Privacy policy</a> | <a href="/help">Help</a></footer></body></html>"""
+
+_TERMS_PAGE = """<!doctype html><html><head><title>Terms of use</title></head><body>
+<h1>Terms of use</h1><div class="tos">Be nice. Don't run a torrent tracker. ...</div>
+<form method="post" action="/accept">
+  <input type="hidden" name="token" value="c0ffee">
+  <label><input type="checkbox" name="tos" value="yes" required> I agree to the terms of use</label>
+  <label><input type="checkbox" name="offers" value="yes"> Send me offers from our partners</label>
+  <button type="submit">Accept and connect</button>
+</form>
+<a href="/splash">Decline</a></body></html>"""
+
+_LOGIN_PAGE = """<!doctype html><html><head><title>Executive Lounge</title></head><body>
+<h1>Executive Lounge Wi-Fi</h1>
+<form method="post" action="/auth">
+  <label>Email <input type="email" name="email" required></label>
+  <label>Password <input type="password" name="password" required></label>
+  <button type="submit">Sign in</button>
+</form></body></html>"""
